@@ -9,6 +9,7 @@ import { isInWalletShellHost } from "../../shared/protocol";
 import { applyWindowChrome } from "../../shared/shell";
 import { isSignTxKind } from "./kinds";
 import { sess } from "./session";
+import { walletConfirmTitleKey } from "./wallet-frame";
 
 export function tr(key: MessageKey, vars?: Record<string, string>): string {
   return t(sess.shellLocale, key, vars);
@@ -50,12 +51,14 @@ export function applyShellLocaleToStaticChrome(): void {
   sess.btnCloseExpired.textContent = tr("common.return");
   sess.goneTitle.textContent = tr("approval.expired");
   sess.siteLabel.textContent = tr("approval.site");
+  const walletTitle = sess.pending ? walletConfirmTitleKey(sess.pending) : null;
   const titleKey =
-    sess.pending?.kind === "signIn"
+    walletTitle ??
+    (sess.pending?.kind === "signIn"
       ? "approval.signIn"
       : sess.pending && isSignTxKind(sess.pending.kind)
         ? "approval.signTx"
-        : "approval.signMsg";
+        : "approval.signMsg");
   sess.signPageTitle.textContent = tr(titleKey);
   document.documentElement.lang = sess.shellLocale;
   if (sess.shellTitleKey && sess.shellConfig && !isInWalletShellHost(sess.shellConfig.host)) {

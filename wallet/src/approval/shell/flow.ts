@@ -2,8 +2,8 @@
  * Approval shell pending load, sign view render, and resolve/approve flow.
  * Does not wire DOM listeners or bind React refs.
  */
-import { sendExtensionRequest } from "../../shared/protocol";
-import type { PendingRecord } from "../../shared/protocol";
+import { STORAGE, sendExtensionRequest } from "../../shared/protocol";
+import type { PendingRecord, Settings } from "../../shared/protocol";
 import { accountVisualKind, paintAccountKindMark } from "../../shared/marks";
 import { attachTxAiToSignShell } from "../tx-ai-widget";
 import { bytesFromSignMessage, bytesFromSignTransaction, displayAccountName, displayOrigin, hexCompact } from "../format";
@@ -19,6 +19,7 @@ import {
   walletSendRejectExit,
 } from "./dom";
 import { armExpiry, showGone } from "./gone";
+import { isWalletDrivenPending, walletConfirmTitleKey } from "./wallet-frame";
 import {
   accountMetaForPending,
   exposedPk,
@@ -86,8 +87,24 @@ async function showConnectOrFinishReconnect(): Promise<void> {
   closeHost();
 }
 
+async function walletAutoApprovalOn(p: PendingRecord): Promise<boolean> {
+  if (!isWalletDrivenPending(p) || !p.walletAction) return false;
+  const data = await chrome.storage.local.get(STORAGE.settings);
+  const settings = data[STORAGE.settings] as Partial<Settings> | undefined;
+  return settings?.walletAutoApprovalEnabled !== false;
+}
+
+async function autoApproveWalletSend(p: PendingRecord): Promise<boolean> {
+  if (!(await walletAutoApprovalOn(p))) return false;
+  hideAll();
+  sess.viewSign.hidden = false;
+  await resolvePending("approve");
+  return true;
+}
+
 async function refreshAfterUnlock(holdAfterUnlock: boolean): Promise<void> {
   if (!sess.pending) return;
+  if (await autoApproveWalletSend(sess.pending)) return;
   if (sess.pending.kind === "connect") {
     await showConnectOrFinishReconnect();
     return;
@@ -118,8 +135,10 @@ async function renderSignShell(
   if (isSendStatusLocked() || sess.requestEnded) return;
   hideAll();
   setSendStatusChrome(false);
+  const walletTitle = mode === "signTransaction" ? walletConfirmTitleKey(p) : null;
   const titleKey =
-    mode === "signTransaction" ? "approval.signTx" : mode === "signIn" ? "approval.signIn" : "approval.signMsg";
+    walletTitle ??
+    (mode === "signTransaction" ? "approval.signTx" : mode === "signIn" ? "approval.signIn" : "approval.signMsg");
   const pageTitle = tr(titleKey);
   setPopoutWindowTitle(titleKey);
   sess.signPageTitle.textContent = pageTitle;
@@ -234,6 +253,8 @@ export async function loadPending(): Promise<void> {
     showUnlockScreen();
     return;
   }
+
+  if (await autoApproveWalletSend(sess.pending)) return;
 
   if (sess.pending.kind === "connect") {
     await showConnectOrFinishReconnect();

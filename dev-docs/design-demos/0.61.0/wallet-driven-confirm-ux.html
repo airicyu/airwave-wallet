@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airwave — Wallet-driven changes confirm (concept)</title>
+    <!--
+      Informal concept demo. Not the contract.
+      One-transaction wallet actions keep the existing approval screen and only change the heading.
+      Batch close-empty and batch Merge keep their current screens.
+    -->
+    <style>
+      :root {
+        --bg: #0f1419;
+        --bg-elevated: #161c24;
+        --fill: #1e2630;
+        --stroke: #2a3542;
+        --stroke-soft: #222a34;
+        --text: #e8eef4;
+        --text-muted: #9aa7b4;
+        --muted: #9aa7b4;
+        --text-dim: #6b7785;
+        --accent: #3d9cf0;
+        --accent-dim: #2a6ea8;
+        --danger: #c75050;
+        --ok: #4ecb8d;
+        --watch: #d4a24c;
+        --popup-w: 422px;
+        --popup-h: 600px;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+        --mono: Menlo, "Cascadia Mono", ui-monospace, "SF Mono", Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background: #080b0e;
+        color: var(--text);
+        line-height: 1.45;
+      }
+      .page { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+      h1 { font-size: 1.28rem; font-weight: 600; margin: 0 0 8px; }
+      .lede { color: var(--text-muted); margin: 0 0 18px; max-width: 54rem; font-size: 0.92rem; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+      .chip {
+        border: 1px solid var(--stroke);
+        background: var(--bg-elevated);
+        color: var(--text);
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .chip:hover { border-color: var(--text-dim); }
+      .chip.active { border-color: var(--accent); background: #1a2838; }
+      .layout {
+        display: grid;
+        grid-template-columns: var(--popup-w) 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+      .phone-cap { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; }
+      .chrome-tip {
+        width: var(--popup-w);
+        height: 22px;
+        border: 1px solid var(--stroke);
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+        background: #1a212b;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        font-size: 0.68rem;
+        color: var(--text-muted);
+        gap: 6px;
+      }
+      .chrome-tip .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex-shrink: 0;
+      }
+      .phone {
+        width: var(--popup-w);
+        height: var(--popup-h);
+        border: 1px solid var(--stroke);
+        border-radius: 0 0 16px 16px;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--stroke-soft);
+        background: var(--bg-elevated);
+        min-height: 52px;
+        flex-shrink: 0;
+      }
+      .top h2 {
+        font-size: 0.95rem;
+        margin: 0;
+        font-weight: 600;
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .bar-wallet {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+        padding: 4px 8px 4px 4px;
+        max-width: 100%;
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 0.72rem;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .bar-wallet-text { min-width: 0; }
+      .bar-wallet-name {
+        display: block;
+        font-size: 0.86rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .icon-btn {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        box-shadow: none;
+        color: var(--muted);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .icon-btn.fill-icon svg { fill: currentColor; stroke: none; }
+      .icon-btn:hover { color: var(--text); background: transparent; }
+      .icon-btn:active { transform: scale(0.94); }
+      .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+      .body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
+      .body::-webkit-scrollbar { width: 6px; }
+      .body::-webkit-scrollbar-thumb { background: var(--stroke); border-radius: 4px; }
+      .dock {
+        flex-shrink: 0;
+        padding: 10px 12px 12px;
+        border-top: 1px solid var(--stroke-soft);
+        background: var(--bg-elevated);
+        display: flex;
+        gap: 8px;
+      }
+      .ghost {
+        flex: 0 0 38%;
+        border: 1px solid var(--stroke);
+        background: transparent;
+        color: var(--text-muted);
+        font-weight: 500;
+        font-size: 0.88rem;
+        border-radius: 8px;
+        padding: 10px;
+        cursor: pointer;
+      }
+      .ghost:hover { color: var(--text); }
+      .primary {
+        flex: 1;
+        border: 0;
+        background: var(--accent);
+        color: #061018;
+        font-weight: 500;
+        font-size: 0.88rem;
+        border-radius: 8px;
+        padding: 10px;
+        cursor: pointer;
+      }
+      .primary:hover { background: #4aa8f5; }
+      .page-title {
+        margin: 0 0 10px;
+        text-align: center;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .site-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin: 0 0 8px;
+        min-width: 0;
+      }
+      .site-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 0;
+        max-width: 80%;
+      }
+      .site-label { font-size: 0.64rem; color: var(--text-dim); }
+      .site-v {
+        font-family: var(--mono);
+        font-size: 0.78rem;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      .balance-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 0.82rem;
+        margin: 4px 0 10px;
+      }
+      .balance-line .k { color: var(--text-muted); }
+      .balance-line .v { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+      .send-rule { border: 0; border-top: 1px solid var(--stroke-soft); margin: 0 0 14px; }
+      .amount-line, .field-block { margin: 0 0 14px; }
+      .amount-line { display: flex; align-items: center; gap: 8px; }
+      .amount-line label, .field-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        flex-shrink: 0;
+        width: 72px;
+      }
+      .token-send-input {
+        flex: 1;
+        min-width: 0;
+        height: 36px;
+        border: 1px solid var(--stroke);
+        background: var(--fill);
+        color: var(--text);
+        border-radius: var(--radius-sm);
+        padding: 0 10px;
+        font: inherit;
+        font-size: 0.92rem;
+      }
+      .token-send-input.mono { font-family: var(--mono); font-size: 0.8rem; }
+      .send-max-btn {
+        flex-shrink: 0;
+        height: 32px;
+        padding: 0 8px;
+        border: 1px solid var(--stroke);
+        background: transparent;
+        color: var(--text-muted);
+        border-radius: 8px;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      .send-max-btn:hover { color: var(--text); }
+      .send-picked {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+        padding: 6px 8px;
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius-sm);
+        background: var(--fill);
+      }
+      .send-picked strong { font-size: 0.86rem; font-weight: 600; }
+      .send-picked .mono { font-family: var(--mono); font-size: 0.74rem; color: var(--text-muted); }
+      .send-recipient-line { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+      .ai-card {
+        border: 1px solid var(--stroke);
+        background: var(--bg-elevated);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ai-grade {
+        flex-shrink: 0;
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--ok) 18%, var(--bg-elevated));
+        color: var(--ok);
+      }
+      .ai-grade.watch {
+        background: color-mix(in srgb, var(--watch) 20%, var(--bg-elevated));
+        color: var(--watch);
+      }
+      .ai-copy { flex: 1; min-width: 0; font-size: 0.78rem; color: var(--text-muted); }
+      .ai-link {
+        flex-shrink: 0;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font-size: 0.74rem;
+        cursor: pointer;
+        padding: 0;
+      }
+      .card, .fee-card, details.tx-detail {
+        border: 1px solid var(--stroke);
+        background: var(--bg-elevated);
+        border-radius: var(--radius);
+        margin-bottom: 8px;
+      }
+      .card { padding: 10px 12px; }
+      .sim-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 6px;
+      }
+      .sim-head h3 {
+        margin: 0;
+        flex: 1;
+        min-width: 0;
+        font-size: 0.72rem;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .sim-tools { display: inline-flex; flex-shrink: 0; gap: 6px; }
+      .sim-tools .icon-btn {
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--stroke);
+        background: var(--fill);
+        color: var(--text);
+      }
+      .sim-tools .icon-btn svg { width: 18px; height: 18px; stroke-width: 2.2; }
+      .sim-tools .icon-btn.explorer {
+        border-color: var(--accent);
+        background: #1a2838;
+        color: #7ec4f8;
+      }
+      .delta-row {
+        display: grid;
+        grid-template-columns: 26px 28px minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--stroke-soft);
+      }
+      .delta-row:last-child { border-bottom: none; }
+      .delta-trust {
+        position: relative;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        color: var(--ok);
+      }
+      .delta-trust--verified { background: color-mix(in srgb, var(--ok) 18%, var(--bg-elevated)); }
+      .delta-trust--empty { background: transparent; color: transparent; }
+      .delta-trust-score {
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        min-width: 13px;
+        height: 11px;
+        padding: 0 3px;
+        border-radius: 4px;
+        font-size: 8px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+        line-height: 11px;
+        text-align: center;
+        background: color-mix(in srgb, var(--ok) 16%, var(--bg));
+        color: var(--ok);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 35%, var(--stroke));
+      }
+      .delta-token-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        overflow: hidden;
+        background: var(--fill);
+        display: grid;
+        place-items: center;
+      }
+      .delta-token-icon img { width: 100%; height: 100%; object-fit: cover; }
+      .delta-token-label { min-width: 0; }
+      .delta-token-primary { font-size: 0.82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .delta-token-sub { font-size: 0.62rem; color: var(--text-dim); }
+      .delta-amount { font-size: 0.88rem; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+      .delta-amount.plus { color: var(--ok); }
+      .delta-amount.minus { color: #e8a0a0; }
+      .recipient-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 8px 0 2px;
+        border-top: 1px solid var(--stroke-soft);
+        margin-top: 4px;
+      }
+      .recipient-row .k { font-size: 0.72rem; color: var(--text-muted); }
+      .recipient-row .v { text-align: right; min-width: 0; }
+      .recipient-row .name { display: block; font-size: 0.82rem; font-weight: 500; }
+      .recipient-row .addr { display: block; font-family: var(--mono); font-size: 0.68rem; color: var(--text-muted); }
+      .fee-card { padding: 10px 12px 8px; }
+      .fee-card h3 { margin: 0 0 4px; font-size: 0.64rem; color: var(--text-dim); font-weight: 600; }
+      .fee-total { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+      .fee-total .n { font-size: 1.05rem; font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+      .fee-total .u { font-size: 0.68rem; color: var(--text-muted); }
+      .fee-hint { margin: 0; font-size: 0.62rem; color: var(--text-dim); text-align: right; }
+      details.tx-detail { overflow: hidden; }
+      details.tx-detail > summary {
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        padding: 6px 10px;
+        font-size: 0.74rem;
+        font-weight: 600;
+      }
+      details.tx-detail > summary::-webkit-details-marker { display: none; }
+      details.tx-detail[open] > summary { border-bottom: 1px solid var(--stroke-soft); }
+      .chev { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-muted); transition: transform 0.12s ease; }
+      .chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+      details.tx-detail[open] > summary .chev { transform: rotate(90deg); color: var(--text); }
+      .hint { margin-left: auto; font-size: 0.62rem; font-weight: 500; color: var(--text-dim); }
+      details.tx-detail[open] > summary .hint { display: none; }
+      .ix { padding: 8px 12px 10px; border-top: 1px solid var(--stroke-soft); }
+      .ix:first-child { border-top: 0; }
+      .ix-prog { font-size: 0.62rem; color: var(--text-dim); }
+      .ix-name { margin: 1px 0 0; font-size: 0.78rem; font-weight: 600; }
+      .close-empty-list { list-style: none; margin: 0; padding: 0; }
+      .close-empty-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--stroke-soft);
+        font-size: 0.82rem;
+      }
+      .close-empty-row label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+      .close-empty-symbol { font-weight: 500; }
+      .close-empty-addr { font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted); }
+      .close-empty-rent { margin-left: auto; font-family: var(--mono); font-size: 0.78rem; }
+      .close-empty-confirm-main { font-size: 1.6rem; font-weight: 600; }
+      .close-empty-fee-card, .close-empty-tx-group { border: 1px solid var(--stroke); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 10px; }
+      .close-empty-fee-row, .close-empty-tx-group li { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; padding: 4px 0; }
+      .close-empty-tx-title { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+      .close-empty-tx-group ul { list-style: none; margin: 0; padding: 0; }
+      .merge-groups { margin: 8px 0 0; padding-left: 1.2rem; }
+      .merge-groups li { margin: 8px 0; font-size: 0.84rem; }
+      .settings-hub-list { list-style: none; margin: 0; padding: 8px 0; }
+      .settings-hub-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--stroke-soft);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+      .settings-hub-row .hub-label { font-size: 0.92rem; }
+      .settings-hub-row .hub-summary { color: var(--text-muted); font-size: 0.82rem; }
+      .settings-switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 8px;
+        padding: 14px;
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius-sm);
+      }
+      .settings-switch-copy { font-size: 0.92rem; }
+      .settings-help { margin: 10px 0 0; color: var(--text-muted); font-size: 0.8rem; }
+      .switch {
+        width: 44px;
+        height: 26px;
+        border-radius: 999px;
+        border: 0;
+        background: #3a4654;
+        position: relative;
+        cursor: pointer;
+        flex: none;
+      }
+      .switch.on { background: var(--accent); }
+      .switch i {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .switch.on i { left: 21px; }
+      .status-wrap {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 28px 20px;
+      }
+      .send-status-mark { width: 112px; height: 112px; margin: 0 0 18px; display: grid; place-items: center; }
+      .send-aurora { width: 112px; height: 112px; overflow: visible; }
+      .send-aurora-green { stroke: #14f195; }
+      .send-aurora-mid { stroke: #5b8cff; }
+      .send-aurora-purple { stroke: #9945ff; }
+      .send-status-title { margin: 0; font-size: 1.05rem; font-weight: 600; }
+      .send-status-lead { margin: 6px 0 0; font-size: 0.82rem; color: var(--text-muted); }
+      .send-status-check { width: 72px; height: 72px; color: var(--ok); }
+      .notes h3 { margin: 0 0 8px; font-size: 0.94rem; font-weight: 600; }
+      .notes p { margin: 0 0 10px; font-size: 0.86rem; color: var(--text-muted); }
+      .notes ul { margin: 0; padding-left: 1.2em; color: var(--text-muted); font-size: 0.86rem; }
+      .notes li { margin: 0 0 6px; }
+      @media (prefers-reduced-motion: reduce) {
+        .icon-btn:active { transform: none; }
+        .send-aurora animate, .send-aurora animateTransform { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <h1>Wallet-driven changes confirm</h1>
+      <p class="lede">
+        Concept for 0.61.0. A one-transaction wallet action keeps today’s approval screen.
+        Only the heading changes. Batch reclaim and batch Merge stay on their current screens.
+      </p>
+      <div class="controls" id="chips"></div>
+      <div class="layout">
+        <div>
+          <div class="phone-cap" id="cap"></div>
+          <div class="chrome-tip"><span class="dot"></span> Chrome toolbar popup · 422×600</div>
+          <div class="phone" id="phone"></div>
+        </div>
+        <aside class="notes" id="side"></aside>
+      </div>
+    </div>
+    <script>
+      const SOL_ICON = "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png";
+      const USDC_ICON = "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/logo.png";
+      const BONK_ICON = "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/logo.png";
+
+      const ICO = {
+        back: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+        menu: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="12" cy="19" r="1.75"/></svg>',
+        copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        book: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+        x: '<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+        retry: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>',
+        inspector: '<svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+        chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+        check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+      };
+
+      const TRUST = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="currentColor"/><path d="M8.5 12.2l2.3 2.3 4.7-5" stroke="#0f1419" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      const AURORA = '<svg class="send-aurora" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="send-aurora-purple" cx="12" cy="12" r="9.5" opacity="0.18" stroke-width="3" /><circle class="send-aurora-purple" cx="12" cy="12" r="9.5" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 150"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="4s" repeatCount="indefinite" /><animate attributeName="stroke-dasharray" values="0 150;58 150;58 150" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite" /><animate attributeName="stroke-dashoffset" values="0;-16;-59" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite" /></circle><circle class="send-aurora-mid" cx="12" cy="12" r="9.5" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 150"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="4s" repeatCount="indefinite" /><animate attributeName="stroke-dasharray" values="0 150;48 150;48 150" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite" /><animate attributeName="stroke-dashoffset" values="0;-16;-59" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite" /></circle><circle class="send-aurora-green" cx="12" cy="12" r="9.5" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 150"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="4s" repeatCount="indefinite" /><animate attributeName="stroke-dasharray" values="0 150;32 150;32 150" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite" /><animate attributeName="stroke-dashoffset" values="0;-16;-59" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite" /></circle></svg>';
+
+      function trust(score) {
+        return '<span class="delta-trust delta-trust--verified" title="Jupiter verified" aria-label="Jupiter verified">' + TRUST + (score ? '<span class="delta-trust-score">' + score + "</span>" : "") + "</span>";
+      }
+      function tokenIcon(kind, letter) {
+        const src = kind === "usdc" ? USDC_ICON : kind === "bonk" ? BONK_ICON : SOL_ICON;
+        return '<span class="delta-token-icon"><img src="' + src + '" alt="" /><span class="delta-token-letter" hidden>' + letter + "</span></span>";
+      }
+      function iconBtn(icon, title, extra, act) {
+        return '<button type="button" class="icon-btn' + (extra ? " " + extra : "") + '" title="' + title + '" aria-label="' + title + '"' + (act ? ' data-act="' + act + '"' : "") + ">" + icon + "</button>";
+      }
+
+      function formTop(title) {
+        return '<header class="top">' + iconBtn(ICO.back, "Back", "", "noop") + "<h2>" + title + "</h2>" + iconBtn(ICO.menu, "Menu", "fill-icon") + "</header>";
+      }
+      function accountTop() {
+        return '<header class="top"><div class="bar-wallet"><span class="avatar">M</span><span class="bar-wallet-text"><span class="bar-wallet-name">Main</span></span>' + iconBtn(ICO.copy, "Copy") + "</div></header>";
+      }
+      function dockPrimary(label, act) {
+        return '<footer class="dock"><button type="button" class="primary" data-act="' + act + '">' + label + "</button></footer>";
+      }
+      function dockRejectConfirm() {
+        return '<footer class="dock"><button type="button" class="ghost">Reject</button><button type="button" class="primary">Confirm</button></footer>';
+      }
+      function dockApprove() {
+        return '<footer class="dock"><button type="button" class="ghost">Reject</button><button type="button" class="primary">Approve</button></footer>';
+      }
+      function dockNext(act) {
+        return '<footer class="dock"><button type="button" class="primary" data-act="' + act + '">Next</button></footer>';
+      }
+
+      function deltaRow(opts) {
+        const sign = opts.sign === "plus" ? "plus" : "minus";
+        const mark = sign === "plus" ? "+" : "−";
+        return '<div class="delta-row">' + trust(opts.score) + tokenIcon(opts.token, opts.letter) + '<div class="delta-token-label"><div class="delta-token-primary">' + opts.name + "</div>" + (opts.sub ? '<div class="delta-token-sub">' + opts.sub + "</div>" : "") + '</div><span class="delta-amount ' + sign + '">' + mark + opts.amount + " " + opts.unit + "</span></div>";
+      }
+
+      function recipientBlock(name, addr) {
+        if (!addr) return "";
+        return '<div class="recipient-row"><span class="k">Recipient</span><span class="v">' + (name ? '<span class="name">' + name + "</span>" : "") + '<span class="addr">' + addr + "</span></span></div>";
+      }
+
+      function feeCard(total, hint) {
+        return '<div class="fee-card"><h3>Transaction fee</h3><div class="fee-total"><span class="n">' + total + '</span><span class="u">SOL</span></div><p class="fee-hint">' + (hint || "Signature fee 0.000005 · Priority fee 0.000005") + "</p></div>";
+      }
+
+      function detailsBlock(open, instructions, summaryHint) {
+        const items = instructions.map(function (ix) {
+          return '<div class="ix"><div class="ix-prog">' + ix.program + '</div><div class="ix-name">' + ix.name + "</div></div>";
+        }).join("");
+        return '<details class="tx-detail"' + (open ? " open" : "") + '><summary><span class="chev">' + ICO.chev + '</span>Transaction details<span class="hint">' + (summaryHint || instructions.length + " instructions") + '</span></summary><div class="tx-detail-body">' + items + "</div></details>";
+      }
+
+      function aiRow(grade, text) {
+        const cls = grade === "Watch" ? " watch" : "";
+        return '<div class="ai-card"><span class="ai-grade' + cls + '">' + grade + '</span><span class="ai-copy">' + text + "</span><button type=\"button\" class=\"ai-link\">View report</button></div>";
+      }
+
+      function expectedCard(opts) {
+        return '<div class="card"><div class="sim-head"><h3>Expected changes</h3><div class="sim-tools">' + iconBtn(ICO.retry, "Retry simulation") + iconBtn(ICO.inspector, "Open in Explorer inspector", "explorer", "inspector") + "</div></div><div class=\"delta-inner\">" + opts.rows + (opts.recipient || "") + "</div></div>";
+      }
+
+      function approvalShell(opts) {
+        return accountTop() +
+          '<div class="body"><div class="site-row"><div class="site-card"><span class="site-label">Site</span><span class="site-v">Airwave</span></div>' + iconBtn(ICO.copy, "Copy site") + '</div><h2 class="page-title">' + opts.title + "</h2>" +
+          (opts.ai || "") +
+          expectedCard({ rows: opts.rows }) +
+          feeCard(opts.fee) +
+          detailsBlock(!!opts.detailsOpen, opts.ix) +
+          "</div>" + dockApprove();
+      }
+
+      const state = {
+        screen: "send-form",
+        amount: "1.25",
+        picked: true,
+        recipient: "Hk2qXk91mN4pL8aQ2vR7cD0sYq8Wn",
+        label: "Ana",
+        detailsOpen: false,
+        reclaim: { usdc: true, bonk: true },
+        autoSign: true,
+      };
+
+      function shortAddr(value) {
+        const v = (value || "").trim();
+        if (v.length < 10) return v || "—";
+        return v.slice(0, 4) + "…" + v.slice(-4);
+      }
+
+      function sendForm() {
+        const recipientInner = state.picked
+          ? '<div class="send-picked"><strong>' + state.label + '</strong><span class="mono">' + shortAddr(state.recipient) + "</span>" + iconBtn(ICO.x, "Clear", "", "clear-recipient") + "</div>"
+          : '<div class="send-recipient-line"><input class="token-send-input mono" id="send-recipient" type="text" spellcheck="false" autocomplete="off" placeholder="Base58 address" value="' + state.recipient.replace(/"/g, "&quot;") + '" />' + iconBtn(ICO.book, "Address book") + "</div>";
+        return formTop("Send") +
+          '<div class="body"><p class="balance-line"><span class="k">Balance:</span><span class="v">20.00 USDC</span></p><hr class="send-rule" /><div class="amount-line"><label for="send-amount">Amount</label><input class="token-send-input" id="send-amount" type="text" inputmode="decimal" value="' + state.amount.replace(/"/g, "&quot;") + '" /><button type="button" class="send-max-btn" data-act="half">50%</button><button type="button" class="send-max-btn" data-act="max">Max</button></div><div class="field-block"><div class="field-label" style="width:auto;margin-bottom:6px">Recipient</div>' + recipientInner + "</div></div>" +
+          dockPrimary("Confirm", "open-send");
+      }
+
+      function sendConfirm() {
+        const amt = state.amount.trim() || "1.25";
+        return approvalShell({
+          title: "Confirm send",
+          ai: aiRow("Low", "A token transfer you started in the wallet."),
+          rows: deltaRow({ token: "usdc", letter: "US", name: "USD Coin", score: "99", sign: "minus", amount: amt, unit: "USDC" }) +
+                deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "minus", amount: "0.000010", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [
+            { program: "Token Program", name: "TransferChecked" },
+            { program: "Compute Budget", name: "SetComputeUnitLimit" },
+            { program: "Compute Budget", name: "SetComputeUnitPrice" },
+          ],
+        });
+      }
+
+      function statusScreen(kind) {
+        if (kind === "confirming") {
+          return '<div class="body status-wrap"><div class="send-status-mark">' + AURORA + '</div><p class="send-status-title">Confirming</p><p class="send-status-lead">Waiting for confirmation</p></div>';
+        }
+        return '<div class="body status-wrap"><div class="send-status-mark"><svg class="send-status-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5l4.2 4.2L19 7"/></svg></div><p class="send-status-title">Confirmed</p><p class="send-status-lead">5K7x…n2Q9</p></div>';
+      }
+
+      function reclaimPick() {
+        function row(id, checked, icon, letter, symbol, addr, rent) {
+          return '<li class="close-empty-row"><label><input type="checkbox" data-reclaim="' + id + '"' + (checked ? " checked" : "") + " />" + tokenIcon(icon, letter) + '<span class="close-empty-symbol">' + symbol + '</span><span class="close-empty-addr">' + addr + '</span><span class="close-empty-rent">' + rent + "</span></label></li>";
+        }
+        return formTop("Reclaim rent") +
+          '<div class="body"><ul class="close-empty-list"><li class="close-empty-row select-all"><label><input type="checkbox" checked /> <span>Select all</span></label></li>' +
+          row("usdc", state.reclaim.usdc, "usdc", "US", "USDC", "4pLm…k2Qa", "0.00203928") +
+          row("bonk", state.reclaim.bonk, "bonk", "BO", "BONK", "9aTr…c1Vx", "0.00203928") +
+          "</ul></div>" + dockNext("open-reclaim");
+      }
+
+      function reclaimOne() {
+        return approvalShell({
+          title: "Confirm reclaim",
+          ai: aiRow("Low", "Closes an empty token account and returns rent."),
+          rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "plus", amount: "0.00202928", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [
+            { program: "Token Program", name: "CloseAccount" },
+            { program: "Compute Budget", name: "SetComputeUnitLimit" },
+          ],
+        });
+      }
+
+      function reclaimBatch() {
+        return formTop("Confirm reclaim") +
+          '<div class="body"><div class="close-empty-confirm-hero"><div class="close-empty-confirm-main">0.00407856 SOL</div><p class="muted">2 accounts · 2 txs</p></div>' +
+          '<div class="close-empty-fee-card"><div class="close-empty-fee-row"><span>Fee</span><span>0.000020 SOL</span></div><div class="close-empty-fee-row"><span>Signature fee</span><span>0.000010 SOL</span></div><div class="close-empty-fee-row"><span>Priority fee</span><span>0.000010 SOL</span></div></div>' +
+          '<div class="close-empty-tx-groups"><div class="close-empty-tx-group"><div class="close-empty-tx-title">Transaction 1</div><ul><li>USDC · 4pLm…k2Qa · 0.00203928 SOL</li></ul></div>' +
+          '<div class="close-empty-tx-group"><div class="close-empty-tx-title">Transaction 2</div><ul><li>BONK · 9aTr…c1Vx · 0.00203928 SOL</li></ul></div></div></div>' +
+          dockPrimary("Confirm", "noop");
+      }
+
+      function shieldConfirm() {
+        return approvalShell({
+          title: "Confirm shield",
+          ai: aiRow("Low", "A Shielded Pool deposit you started in the wallet."),
+          rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "minus", amount: "0.050010000", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [
+            { program: "Shielded Pool", name: "Deposit" },
+            { program: "Compute Budget", name: "SetComputeUnitLimit" },
+          ],
+        });
+      }
+
+      function unshieldConfirm() {
+        return approvalShell({
+          title: "Confirm unshield",
+          ai: aiRow("Low", "A Shielded Pool withdrawal back to this address."),
+          rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "plus", amount: "0.399990000", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [{ program: "Shielded Pool", name: "Transact" }],
+        });
+      }
+
+      function privateSendConfirm() {
+        return approvalShell({
+          title: "Confirm private send",
+          ai: aiRow("Low", "A private transfer to a registered address."),
+          rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "minus", amount: "0.000010", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [{ program: "Shielded Pool", name: "Transact" }],
+        });
+      }
+
+      function registerConfirm() {
+        return approvalShell({
+          title: "Confirm register",
+          ai: aiRow("Low", "Publishes this account’s viewing and nullifier keys."),
+          rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "minus", amount: "0.00204928", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [
+            { program: "User Registry", name: "Register" },
+            { program: "User Registry", name: "SetMergeEncryption" },
+          ],
+        });
+      }
+
+      function mergeConfirm() {
+        return approvalShell({
+          title: "Confirm merge",
+          ai: aiRow("Low", "Merges notes of one mint into fewer notes."),
+          rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "minus", amount: "0.000010", unit: "SOL" }),
+          fee: "0.000010",
+          detailsOpen: state.detailsOpen,
+          ix: [{ program: "Shielded Pool", name: "MergeTransact" }],
+        });
+      }
+
+      function mergeBatch() {
+        return formTop("Merge UTXO") +
+          '<div class="body"><p>2 groups</p><ol class="merge-groups"><li>52 UTXOs 3kP1…aa01, 8nQ2…bb02</li><li>1 UTXO 4mR3…cc03</li></ol></div>' +
+          dockRejectConfirm();
+      }
+
+      function settingsHub() {
+        const summary = state.autoSign ? "開啟" : "關閉";
+        return formTop("設定") +
+          '<ul class="settings-hub-list">' +
+          '<li><button type="button" class="settings-hub-row"><span class="hub-label">交易手續費</span></button></li>' +
+          '<li><button type="button" class="settings-hub-row" data-act="open-wallet-sends"><span class="hub-label">交易確認</span><span class="hub-summary">' + summary + '</span></button></li>' +
+          '<li><button type="button" class="settings-hub-row"><span class="hub-label">錢包鎖定</span></button></li>' +
+          "</ul>";
+      }
+
+      function walletSendsSettings() {
+        return formTop("交易確認") +
+          '<div class="body"><div class="settings-switch-row"><span class="settings-switch-copy">錢包發起的交易自動確認</span><button type="button" class="switch' + (state.autoSign ? " on" : "") + '" data-act="toggle-auto-sign" aria-label="錢包發起的交易自動確認"><i></i></button></div>' +
+          '<p class="settings-help">打開時，錢包自己的單筆交易在表單送出後直接簽名並送出。關閉時先顯示確認頁。</p></div>';
+      }
+
+      function dappApprove() {
+        return accountTop() +
+          '<div class="body"><div class="site-row"><div class="site-card"><span class="site-label">Site</span><span class="site-v">https://example-dex.sol</span></div>' + iconBtn(ICO.copy, "Copy site") + '</div><h2 class="page-title">Sign transaction</h2>' +
+          aiRow("Watch", "This site submitted a swap transaction for approval.") +
+          expectedCard({
+            rows: deltaRow({ token: "sol", letter: "SO", name: "SOL", sign: "minus", amount: "1.000000000", unit: "SOL" }) +
+                  deltaRow({ token: "usdc", letter: "US", name: "USD Coin", score: "99", sign: "plus", amount: "142.80", unit: "USDC" }),
+          }) +
+          feeCard("0.000105") +
+          detailsBlock(state.detailsOpen, [
+            { program: "Jupiter", name: "Route" },
+            { program: "Compute Budget", name: "SetComputeUnitLimit" },
+          ]) +
+          "</div>" + dockApprove();
+      }
+
+      const frames = [
+        { id: "send-form", chip: "1. Send form", cap: "Public Send. Confirm builds the transaction and opens approval.", side: "<h3>Send form</h3><p>The form is unchanged. Confirm opens the existing approval screen. Reject there returns here with the amount and recipient kept.</p>" },
+        { id: "send-confirm", chip: "2. Confirm send", cap: "Existing approval. Only the heading changes.", side: "<h3>Confirm send</h3><p>Same screen as today’s transaction approval: Site, expected changes from simulation, fee, details, inspector, Sign AI, Reject and Approve. The heading is Confirm send instead of Sign transaction.</p>" },
+        { id: "send-confirming", chip: "3. Confirming", cap: "Existing send-status after Approve.", side: "<h3>Confirming</h3><p>This is the current confirming screen, then Confirmed. It is not a new status design.</p>" },
+        { id: "send-confirmed", chip: "4. Confirmed", cap: "Existing confirmed state, then the wallet returns to Home.", side: "<h3>Confirmed</h3><p>Same confirmed screen as today’s wallet send. The popup stays 422×600.</p>" },
+        { id: "reclaim-pick", chip: "5. Reclaim pick", cap: "Unchanged pick. Next plans the close transactions.", side: "<h3>Reclaim pick</h3><p>The pick screen is unchanged. One selected account opens the approval screen. Two or more that need separate transactions open the existing batch confirm.</p>" },
+        { id: "reclaim-one", chip: "6. Reclaim, 1 tx", cap: "One close transaction uses approval. Heading only.", side: "<h3>Confirm reclaim</h3><p>One transaction uses the existing approval screen. Expected changes are the simulation result. The heading is Confirm reclaim.</p>" },
+        { id: "reclaim-batch", chip: "7. Reclaim batch", cap: "Current batch confirm. Not redesigned.", side: "<h3>Batch reclaim</h3><p>This is the current close-empty confirm: reclaim total, fee, signature fee, priority fee, and each account’s rent. It is not the approval screen.</p>" },
+        { id: "shield-confirm", chip: "8. Confirm shield", cap: "Existing approval. Heading only.", side: "<h3>Confirm shield</h3><p>The body is the simulation result on the current approval screen. The heading is Confirm shield.</p>" },
+        { id: "unshield-confirm", chip: "9. Confirm unshield", cap: "Existing approval. Heading only.", side: "<h3>Confirm unshield</h3><p>The body is the simulation result on the current approval screen. The heading is Confirm unshield.</p>" },
+        { id: "private-send-confirm", chip: "10. Confirm private send", cap: "Existing approval. Heading only.", side: "<h3>Confirm private send</h3><p>The body is the simulation result on the current approval screen. The heading is Confirm private send.</p>" },
+        { id: "register-confirm", chip: "11. Confirm register", cap: "Existing approval. Heading only.", side: "<h3>Confirm register</h3><p>The body is the simulation result on the current approval screen. The heading is Confirm register.</p>" },
+        { id: "merge-confirm", chip: "12. Confirm merge", cap: "One merge transaction uses approval. Heading only.", side: "<h3>Confirm merge</h3><p>Fifty-two notes or fewer stay on the existing approval screen. The heading is Confirm merge.</p>" },
+        { id: "merge-batch", chip: "13. Merge batch", cap: "Current batch confirm. Not redesigned.", side: "<h3>Batch merge</h3><p>Fifty-three notes or more keep the current in-form group list, with Reject and Confirm. It is not the approval screen.</p>" },
+        { id: "dapp-approve", chip: "14. dApp approval", cap: "A site submitted this transaction.", side: "<h3>dApp approval</h3><p>Heading stays Sign transaction. Compare it with Confirm send: the screen is the same except the heading.</p>" },
+        { id: "settings-hub", chip: "15. Settings", cap: "Transaction approval sits between Transaction fee and Wallet lock.", side: "<h3>Settings</h3><p>The new row is Transaction approval. The summary is 開啟 or 關閉. Default is 開啟. It sits between 交易手續費 and 錢包鎖定. zh-Hant label: 交易確認.</p>" },
+        { id: "settings-wallet-sends", chip: "16. Transaction approval", cap: "One switch. Default on.", side: "<h3>Transaction approval</h3><p>The switch is Wallet-driven transaction auto approval. On signs and submits from the form, then shows the confirming spinner. Off shows today’s approval screen with the action heading. zh-Hant: 錢包發起的交易自動確認.</p>" },
+      ];
+
+      const phone = document.getElementById("phone");
+      const cap = document.getElementById("cap");
+      const side = document.getElementById("side");
+      const chips = document.getElementById("chips");
+
+      function paint(id) {
+        state.screen = id;
+        const frame = frames.find(function (f) { return f.id === id; });
+        cap.textContent = frame.cap;
+        side.innerHTML = frame.side;
+        chips.querySelectorAll(".chip").forEach(function (el) {
+          el.classList.toggle("active", el.dataset.id === id);
+        });
+        const painters = {
+          "send-form": sendForm,
+          "send-confirm": sendConfirm,
+          "send-confirming": function () { return statusScreen("confirming"); },
+          "send-confirmed": function () { return statusScreen("confirmed"); },
+          "reclaim-pick": reclaimPick,
+          "reclaim-one": reclaimOne,
+          "reclaim-batch": reclaimBatch,
+          "shield-confirm": shieldConfirm,
+          "unshield-confirm": unshieldConfirm,
+          "private-send-confirm": privateSendConfirm,
+          "register-confirm": registerConfirm,
+          "merge-confirm": mergeConfirm,
+          "merge-batch": mergeBatch,
+          "dapp-approve": dappApprove,
+          "settings-hub": settingsHub,
+          "settings-wallet-sends": walletSendsSettings,
+        };
+        phone.innerHTML = painters[id]();
+        const details = phone.querySelector("details.tx-detail");
+        if (details) {
+          details.addEventListener("toggle", function () {
+            state.detailsOpen = details.open;
+          });
+        }
+      }
+
+      frames.forEach(function (frame, i) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip" + (i === 0 ? " active" : "");
+        b.textContent = frame.chip;
+        b.dataset.id = frame.id;
+        chips.appendChild(b);
+      });
+
+      chips.addEventListener("click", function (e) {
+        const b = e.target.closest(".chip");
+        if (b) paint(b.dataset.id);
+      });
+
+      phone.addEventListener("input", function (e) {
+        if (e.target.id === "send-amount") state.amount = e.target.value;
+        if (e.target.id === "send-recipient") {
+          state.recipient = e.target.value;
+          state.picked = false;
+          state.label = "";
+        }
+      });
+
+      phone.addEventListener("change", function (e) {
+        const key = e.target.getAttribute("data-reclaim");
+        if (key && Object.prototype.hasOwnProperty.call(state.reclaim, key)) {
+          state.reclaim[key] = e.target.checked;
+        }
+      });
+
+      phone.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        const act = btn.getAttribute("data-act");
+        if (act === "open-send") paint("send-confirm");
+        else if (act === "open-reclaim") {
+          const picked = Object.keys(state.reclaim).filter(function (key) { return state.reclaim[key]; }).length;
+          paint(picked > 1 ? "reclaim-batch" : "reclaim-one");
+        }
+        else if (act === "clear-recipient") {
+          state.picked = false;
+          state.label = "";
+          state.recipient = "";
+          paint("send-form");
+        } else if (act === "half") {
+          state.amount = "10.00";
+          paint("send-form");
+        } else if (act === "max") {
+          state.amount = "20.00";
+          paint("send-form");
+        } else if (act === "open-wallet-sends") paint("settings-wallet-sends");
+        else if (act === "toggle-auto-sign") {
+          state.autoSign = !state.autoSign;
+          paint("settings-wallet-sends");
+        } else if (act === "inspector") {
+          state.detailsOpen = true;
+          paint(state.screen);
+        }
+      });
+
+      paint("send-form");
+    </script>
+  </body>
+</html>

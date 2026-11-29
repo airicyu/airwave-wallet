@@ -200,7 +200,7 @@ export async function handlePrivacyRegister(
       (current) => setTransactionMessageComputeUnitLimit(200_000, current),
     );
     const compiled = compileTransaction(message);
-    const queued = queueWalletSend(req, sender, target.accountId, compiled);
+    const queued = queueWalletSend(req, sender, target.accountId, compiled, "register");
     if ("kind" in queued) return queued;
     return respond({
       kind: "airwave-ext-res",

@@ -55,7 +55,7 @@ export async function handleBeginUnshield(
       recipient: ready.target.address,
       splTokenProgram: asset === SOL_MINT ? undefined : TOKEN_PROGRAM_ADDRESS,
     });
-    const queued = queueWalletSend(req, sender, ready.target.accountId, tx);
+    const queued = queueWalletSend(req, sender, ready.target.accountId, tx, "unshield");
     if ("kind" in queued) return queued;
     return respond({
       kind: "airwave-ext-res",

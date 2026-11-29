@@ -8,5 +8,6 @@ export { NetworkScreen } from "./network-screen";
 export { RpcScreen } from "./rpc-screen";
 export { KeysScreen } from "./keys-screen";
 export { FeeSettingsScreen } from "./fee-settings-screen";
+export { TxApprovalSettingsScreen } from "./tx-approval-screen";
 export { ChangePasswordScreen } from "./change-password-screen";
 export { WalletLockSettingsScreen } from "./wallet-lock-screen";

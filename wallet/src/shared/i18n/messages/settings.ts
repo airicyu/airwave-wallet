@@ -45,6 +45,21 @@ export const settingsMessages = {
     "zh-Hans": "交易手续费",
     "en": "Transaction fee",
   },
+  "settings.hub.txApproval": {
+    "zh-Hant": "交易確認",
+    "zh-Hans": "交易确认",
+    "en": "Transaction approval",
+  },
+  "settings.txApproval.auto": {
+    "zh-Hant": "錢包發起的交易自動確認",
+    "zh-Hans": "钱包发起的交易自动确认",
+    "en": "Wallet-driven transaction auto approval",
+  },
+  "settings.txApproval.autoHelp": {
+    "zh-Hant": "打開時，錢包自己的單筆交易在表單送出後直接簽名並送出。關閉時先顯示確認頁。",
+    "zh-Hans": "打开时，钱包自己的单笔交易在表单送出后直接签名并送出。关闭时先显示确认页。",
+    "en": "On: a wallet-driven one-transaction action signs and submits from the form. Off: the approval screen is shown first.",
+  },
   "settings.fee.priority": {
     "zh-Hant": "預設優先費（V1 交易）",
     "zh-Hans": "预设优先费（V1 交易）",

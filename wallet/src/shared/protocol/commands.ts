@@ -103,6 +103,15 @@ export function isInWalletShellHost(host: UiHost): boolean {
   return host === "popup" || host === "window" || host === "sidebar";
 }
 
+/** In-wallet action that built a walletSend. Absent for site sign requests. */
+export type WalletAction =
+  | "send"
+  | "shield"
+  | "unshield"
+  | "privateSend"
+  | "register"
+  | "merge";
+
 export type PendingRecord = {
   kind: PendingKind;
   tabId: number;
@@ -113,6 +122,8 @@ export type PendingRecord = {
   uiHost: UiHost;
   /** Signing account frozen at enqueue for signMessage / signTransaction / signAndSendTransaction (SW memory only). */
   signAccountId?: string;
+  /** Set only for origin airwave:wallet. Service-worker memory; not stored. */
+  walletAction?: WalletAction;
   /** signMessage: SW verdict at enqueue (popout trusts this flag only). */
   messageLooksLikeTx?: boolean;
   /**

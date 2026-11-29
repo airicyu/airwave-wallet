@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.61.0 — 2026-11-29
+
+### Wallet-driven changes confirm
+
+Wallet-driven one-transaction actions (Send, Shield, Unshield, private Send, Register, and Merge of 52 notes or fewer) sign and submit when the user leaves the form, then show the existing confirming spinner. Settings has a Transaction approval row between Transaction fee and Wallet lock. Its switch, Wallet-driven transaction auto approval, defaults to on. Turning it off shows today’s approval screen with an action heading. Close-empty and Merge of 53 or more notes keep their current confirms. Site sign requests stay on approval.
+
+---
+
 ## 0.60.0 — 2026-11-23
 
 ### Token-2022 Scaled UI Amount

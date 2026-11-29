@@ -3,7 +3,7 @@
  * approval queue. The caller builds the transaction. This file only reserves the
  * pending entry, starts its timeout, and returns that request id.
  */
-import type { ExtensionRequest, ExtensionResponse } from "../../shared/protocol";
+import type { ExtensionRequest, ExtensionResponse, WalletAction } from "../../shared/protocol";
 import { encodeWireTransaction } from "../../shared/tx";
 import { walletShellSurfaceFromHref } from "../../shared/shell";
 import { addPending, pendingInsertError, schedulePendingTimeout } from "../pending";
@@ -15,6 +15,7 @@ export function queueWalletSend(
   sender: chrome.runtime.MessageSender,
   accountId: string,
   tx: Parameters<typeof encodeWireTransaction>[0],
+  walletAction: WalletAction,
 ): { requestId: string } | ExtensionResponse {
   const requestId = crypto.randomUUID();
   const url = sender.url ?? sender.tab?.url ?? "";
@@ -26,6 +27,7 @@ export function queueWalletSend(
     payload: { transaction: Array.from(encodeWireTransaction(tx)) },
     createdAt: Date.now(),
     signAccountId: accountId,
+    walletAction,
     uiHost: walletShellSurfaceFromHref(url) === "sidebar" ? "sidebar" : "window",
   });
   if (!reserved) return privacyFail(req, pendingInsertError(requestId));

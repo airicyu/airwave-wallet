@@ -48,7 +48,7 @@ export async function handleBeginShield(
       splTokenAccount: spl?.[0],
       splTokenProgram: spl ? TOKEN_PROGRAM_ADDRESS : undefined,
     });
-    const queued = queueWalletSend(req, sender, ready.target.accountId, tx);
+    const queued = queueWalletSend(req, sender, ready.target.accountId, tx, "shield");
     if ("kind" in queued) return queued;
     return respond({
       kind: "airwave-ext-res",

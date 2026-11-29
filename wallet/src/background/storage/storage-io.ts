@@ -69,6 +69,12 @@ function normalizeUiLocale(raw: unknown): UiLocale {
   return "zh-Hant";
 }
 
+function normalizeWalletAutoApprovalEnabled(raw: unknown): boolean {
+  if (raw === false) return false;
+  if (raw === true) return true;
+  return true;
+}
+
 function normalizeIdleAutoLockEnabled(raw: unknown): boolean {
   if (raw === false) return false;
   if (raw === true) return true;
@@ -186,6 +192,7 @@ export function normalizeSettings(raw: Partial<Settings> | undefined): Settings 
     locale: normalizeUiLocale(raw?.locale),
     shell: normalizeShellMode(raw?.shell),
     rpcGuideDismissed: raw?.rpcGuideDismissed === true,
+    walletAutoApprovalEnabled: normalizeWalletAutoApprovalEnabled(raw?.walletAutoApprovalEnabled),
     idleAutoLockEnabled: normalizeIdleAutoLockEnabled(raw?.idleAutoLockEnabled),
     idleAutoLockMinutes: normalizeIdleAutoLockMinutes(raw?.idleAutoLockMinutes),
     debugModeEnabled: raw?.debugModeEnabled === true,

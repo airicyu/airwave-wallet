@@ -71,6 +71,7 @@ export type View =
   | "settings-keys"
   | "settings-tx-ai"
   | "settings-tx-fee"
+  | "settings-tx-approval"
   | "settings-wallet-lock"
   | "settings-debug"
   | "settings-password"
@@ -109,6 +110,7 @@ export const SUBPAGE_TITLE_KEYS: Record<Exclude<View, "home-token" | "home-activ
   "settings-keys": "nav.settingsKeys",
   "settings-tx-ai": "nav.settingsTxAi",
   "settings-tx-fee": "nav.settingsTxFee",
+  "settings-tx-approval": "nav.settingsTxApproval",
   "settings-wallet-lock": "nav.settingsWalletLock",
   "settings-debug": "nav.settingsDebug",
   "settings-password": "nav.settingsWalletLockPassword",

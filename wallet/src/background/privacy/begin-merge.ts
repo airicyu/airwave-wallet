@@ -64,7 +64,7 @@ export async function handleBeginMerge(
       wires.push(encodeWireTransaction(tx));
     }
     if (groups.length === 1) {
-      const queued = queueWalletSend(req, sender, ready.target.accountId, decodeWireTransaction(wires[0]!));
+      const queued = queueWalletSend(req, sender, ready.target.accountId, decodeWireTransaction(wires[0]!), "merge");
       if ("kind" in queued) return queued;
       return respond({
         kind: "airwave-ext-res",

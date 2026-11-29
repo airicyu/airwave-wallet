@@ -35,6 +35,7 @@ export const BACK_PARENT: Partial<Record<View, View>> = {
   "settings-rpc": "settings",
   "settings-keys": "settings",
   "settings-tx-fee": "settings",
+  "settings-tx-approval": "settings",
   "settings-tx-ai": "settings",
   "settings-wallet-lock": "settings",
   "settings-debug": "settings",

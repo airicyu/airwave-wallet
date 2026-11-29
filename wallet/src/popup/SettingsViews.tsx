@@ -13,6 +13,7 @@ import { RpcGuideScreen } from "./onboarding/RpcGuideScreen";
 import {
   ChangePasswordScreen,
   FeeSettingsScreen,
+  TxApprovalSettingsScreen,
   KeysScreen,
   LocaleScreen,
   NetworkScreen,
@@ -69,6 +70,12 @@ export function SettingsViews(): JSX.Element {
           {currentView === "settings-tx-fee" ? (
             <section id="screen-settings-tx-fee" className="screen">
               <FeeSettingsScreen settings={wallet.settings} />
+            </section>
+          ) : null}
+
+          {currentView === "settings-tx-approval" ? (
+            <section id="screen-settings-tx-approval" className="screen">
+              <TxApprovalSettingsScreen settings={wallet.settings} />
             </section>
           ) : null}
 

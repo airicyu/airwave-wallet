@@ -6,7 +6,7 @@ import type { JSX } from "react";
 import type { PublicSettings } from "../../shared/protocol";
 import type { UiLocale } from "../../shared/protocol";
 import { LOCALE_ENDONYM, t } from "../../shared/i18n";
-import { IconBug, IconCoin, IconGlobe, IconKey, IconLock, IconNetwork, IconSpark } from "../components/StrokeIcon";
+import { IconBug, IconCheck, IconCoin, IconGlobe, IconKey, IconLock, IconNetwork, IconSpark } from "../components/StrokeIcon";
 import { usePopupContext } from "../state/PopupContext";
 import { useT } from "../state/useT";
 
@@ -64,6 +64,17 @@ export function SettingsHub({ settings }: { settings: PublicSettings }): JSX.Ele
           <span className="hub-main">
             <span className="hub-ico"><IconCoin size={18} /></span>
             <span className="hub-label">{t("settings.hub.txFee")}</span>
+          </span>
+        </button>
+      </li>
+      <li>
+        <button type="button" className="settings-hub-row" onClick={() => navigateTo("settings-tx-approval")}>
+          <span className="hub-main">
+            <span className="hub-ico"><IconCheck size={18} /></span>
+            <span className="hub-label">{t("settings.hub.txApproval")}</span>
+          </span>
+          <span className="hub-summary" id="hub-summary-tx-approval">
+            {settings.walletAutoApprovalEnabled ? t("settings.txAiAnalysis.enable") : t("settings.txAiAnalysis.off")}
           </span>
         </button>
       </li>

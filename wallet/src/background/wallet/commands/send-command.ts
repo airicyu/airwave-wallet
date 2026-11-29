@@ -129,6 +129,7 @@ export async function handleBeginSend(
     payload: { transaction: Array.from(built.txBytes) },
     createdAt: Date.now(),
     signAccountId,
+    walletAction: "send",
     uiHost: uiHostFromSender(sender),
   });
   if (!reserved) {

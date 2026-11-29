@@ -1,3 +1,10 @@
+.settings-help {
+  margin: 12px 0 0;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .fee-edit-line {
   display: flex;
   gap: 8px;

@@ -90,6 +90,11 @@ export const navMessages = {
     "zh-Hans": "交易手续费",
     "en": "Transaction fee",
   },
+  "nav.settingsTxApproval": {
+    "zh-Hant": "交易確認",
+    "zh-Hans": "交易确认",
+    "en": "Transaction approval",
+  },
   "nav.settingsWalletLock": {
     "zh-Hant": "錢包鎖定",
     "zh-Hans": "钱包锁定",
@@ -139,6 +144,31 @@ export const navMessages = {
     "zh-Hant": "確認送出",
     "zh-Hans": "确认发送",
     "en": "Confirm send",
+  },
+  "nav.confirmShield": {
+    "zh-Hant": "確認轉入私人",
+    "zh-Hans": "确认转入私人",
+    "en": "Confirm shield",
+  },
+  "nav.confirmUnshield": {
+    "zh-Hant": "確認轉回公開",
+    "zh-Hans": "确认转回公开",
+    "en": "Confirm unshield",
+  },
+  "nav.confirmPrivateSend": {
+    "zh-Hant": "確認發送私人餘額",
+    "zh-Hans": "确认发送私人余额",
+    "en": "Confirm private send",
+  },
+  "nav.confirmRegister": {
+    "zh-Hant": "確認註冊",
+    "zh-Hans": "确认注册",
+    "en": "Confirm register",
+  },
+  "nav.confirmMerge": {
+    "zh-Hant": "確認合併 UTXO",
+    "zh-Hans": "确认合并 UTXO",
+    "en": "Confirm merge",
   },
   "nav.closeEmptyPick": {
     "zh-Hant": "收回租金",

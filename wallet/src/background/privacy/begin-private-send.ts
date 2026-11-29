@@ -73,7 +73,7 @@ export async function handleBeginPrivateSend(
       kind: "transfer",
       recipient,
     });
-    const queued = queueWalletSend(req, sender, ready.target.accountId, tx);
+    const queued = queueWalletSend(req, sender, ready.target.accountId, tx, "privateSend");
     if ("kind" in queued) return queued;
     return respond({
       kind: "airwave-ext-res",
