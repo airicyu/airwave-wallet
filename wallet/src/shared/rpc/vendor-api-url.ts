@@ -45,15 +45,47 @@ export function openRouterApiUrlForCall(settings: { debugModeEnabled: boolean; o
   return effectiveOpenRouterApiUrl(settings.openRouterApiUrl);
 }
 
-/** Mainnet isBlockhashValid URL when no custom Mainnet RPC is ready (0.53.0 probe only). */
-export function mainnetBlockhashProbeUrl(settings: {
+type MainnetBlockhashProbeSettings = {
   debugModeEnabled: boolean;
   mainnetBlockhashRpcUrl: string;
-}): string {
-  if (!settings.debugModeEnabled) return "https://api.mainnet-beta.solana.com";
+};
+
+/**
+ * Debug Mainnet blockhash RPC override when it should win the isBlockhashValid probe.
+ * Returns the trimmed base only when debug is on and the field is a valid non-empty http(s) URL.
+ * Empty, invalid, or debug-off values return "" so a ready custom Mainnet RPC can still be used.
+ */
+export function debugMainnetBlockhashOverrideUrl(settings: MainnetBlockhashProbeSettings): string {
+  if (!settings.debugModeEnabled) return "";
   const t = settings.mainnetBlockhashRpcUrl.trim();
   if (t && isVendorApiUrlDraft(t)) return effectiveJupiterApiUrl(t);
-  return "https://api.mainnet-beta.solana.com";
+  return "";
+}
+
+/**
+ * Fallback Mainnet isBlockhashValid URL when the debug override does not win
+ * and no custom Mainnet RPC is ready. Debug off, or a blank or illegal field,
+ * uses the official Mainnet URL. Debug on uses mainnetBlockhashRpcUrl when that
+ * string is a valid non-empty http(s) base.
+ */
+export function mainnetBlockhashProbeUrl(settings: MainnetBlockhashProbeSettings): string {
+  return debugMainnetBlockhashOverrideUrl(settings) || "https://api.mainnet-beta.solana.com";
+}
+
+/**
+ * Mainnet URL for the sign-transaction isBlockhashValid probe.
+ * A filled Debug mainnetBlockhashRpcUrl wins even if a custom Mainnet RPC is ready.
+ * Otherwise a non-empty readyCustomMainnetRpcUrl is used; else mainnetBlockhashProbeUrl.
+ */
+export function resolveMainnetBlockhashProbeUrl(
+  settings: MainnetBlockhashProbeSettings,
+  readyCustomMainnetRpcUrl: string,
+): string {
+  const debugUrl = debugMainnetBlockhashOverrideUrl(settings);
+  if (debugUrl) return debugUrl;
+  const custom = readyCustomMainnetRpcUrl.trim();
+  if (custom) return custom;
+  return mainnetBlockhashProbeUrl(settings);
 }
 
 /** True when a settings patch may store this vendor base (empty keeps the runtime default). */

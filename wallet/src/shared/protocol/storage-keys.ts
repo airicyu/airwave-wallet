@@ -79,7 +79,7 @@ export type Settings = {
   idleAutoLockMinutes: number;
   /** When off, Jupiter and OpenRouter calls ignore stored debug bases. */
   debugModeEnabled: boolean;
-  /** Debug-only override for Mainnet isBlockhashValid probe; ignored when debug is off. */
+  /** Debug-only Mainnet isBlockhashValid probe URL. When debug is on and this is a valid non-empty URL, it wins over a ready custom Mainnet RPC. Ignored when debug is off. */
   mainnetBlockhashRpcUrl: string;
 };
 

@@ -52,9 +52,9 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 
 - Cluster：Devnet（活動劇本除外）
 - Devnet RPC：`http://127.0.0.1:8899`（validator）
-- Mainnet 不設自訂 RPC
+- 自訂 Mainnet RPC 可保留；cluster 不符探針只要 Debug 開且 Mainnet blockhash RPC 已填，就走該欄位
 - Debug mode 開
-- Mainnet blockhash RPC：`http://127.0.0.1:8787`（mock；僅外掛探針）
+- Mainnet blockhash RPC：`http://127.0.0.1:8787`（mock；僅外掛探針。已填時優先於已就緒的自訂 Mainnet RPC）
 - 需要代幣名稱時，Jupiter API URL：`http://127.0.0.1:8787`
 - 需要簽交易 AI 時，OpenRouter base URL：`http://127.0.0.1:8787`
 - Helius 欄位是 API key。不要把 Helius API URL 設成 `http://127.0.0.1:8787`；該值不會當 host 用，Activity 不會打到 mock。

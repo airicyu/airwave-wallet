@@ -8,7 +8,7 @@ import {
   type Settings,
 } from "../../shared/protocol";
 import type { BlockhashProbeResult, BlockhashProbeSide, PendingRecord, SignTransactionPayload } from "../../shared/protocol";
-import { mainnetBlockhashProbeUrl } from "../../shared/rpc";
+import { resolveMainnetBlockhashProbeUrl } from "../../shared/rpc";
 import { recentBlockhashFromWireTx } from "../../shared/tx/blockhash-from-wire";
 
 const PROBE_TIMEOUT_MS = 8_000;
@@ -71,9 +71,12 @@ export async function probeSignBlockhashForPending(
     return { devnet: "unknown", mainnet: "unknown" };
   }
   const devnetUrl = effectiveRpcUrl("devnet", settings.rpcByCluster.devnet);
-  const mainnetUrl = isMainnetRpcReady(settings.rpcByCluster.mainnet)
-    ? settings.rpcByCluster.mainnet.active.trim()
-    : mainnetBlockhashProbeUrl(settings);
+  const mainnetUrl = resolveMainnetBlockhashProbeUrl(
+    settings,
+    isMainnetRpcReady(settings.rpcByCluster.mainnet)
+      ? settings.rpcByCluster.mainnet.active.trim()
+      : "",
+  );
   const [devnet, mainnet] = await Promise.all([
     probeSide(devnetUrl, blockhash),
     probeSide(mainnetUrl, blockhash),
