@@ -71,7 +71,7 @@ Open `refs/{shell}/en/{id}.png` beside the live frame and check that shot's `loo
 
 ## Known limits
 
-- Scenarios 01–10 assert behavior, on-screen state, and logs.
+- Scenarios 01–14 assert behavior, on-screen state, and logs. `04` is blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval.
 - A real docked Chrome Side panel is hard for ordinary Playwright to drive; agent or manual UI clicks are expected.
 
 ## Dangerous test-web samples

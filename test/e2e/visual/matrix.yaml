@@ -31,6 +31,8 @@ shots:
     look:
       - Settings hub is open
       - Default priority fee shows 5000
+      - A Transaction approval row sits between Transaction fee and Wallet lock
+      - That row's summary is On (default)
 
   - id: approve-sign
     shells: [sidepanel]

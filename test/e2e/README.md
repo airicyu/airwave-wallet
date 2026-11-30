@@ -72,7 +72,7 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 
 ## Scenario 格式
 
-行為劇本是 `scenarios/01`–`07` 的短步驟，判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。
+行為劇本是 `scenarios/` 的短步驟（`01`–`14`；`04` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。
 
 ## 視覺檢查
 
