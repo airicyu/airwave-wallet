@@ -36,10 +36,23 @@
   cursor: default;
 }
 
+.bar-wallet-hit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.static-wallet .bar-wallet-hit {
+  cursor: default;
+}
+
 .bar-wallet-text {
   min-width: 0;
   flex: 1;
   text-align: left;
+  display: flex;
+  align-items: center;
 }
 
 .bar-wallet-name {

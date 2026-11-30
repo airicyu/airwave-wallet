@@ -114,6 +114,31 @@ Hand-test in the unpacked extension on the toolbar popup (about 422×600) and, w
 7. Toolbar popup stays about 422×600. The side panel confirm does not open as a tab.
 8. `npm run typecheck` in `wallet/` passes.
 
+## Dependencies
+
+Counted in this version. The lockfile is `wallet/bun.lock`.
+
+| Package | Version |
+|---------|---------|
+| `react`, `react-dom` | 19.3.1 |
+| `@types/react` | 19.3.3 |
+| `@types/chrome` | 0.3.9 |
+| `vite` | 8.4.0 |
+| `@vitejs/plugin-react` | 6.3.0 |
+| `@crxjs/vite-plugin` | 3.0.0 |
+| `@solana/kit` | 8.6.0 |
+| `@solana/kit-plugin-rpc` | 0.23.0 |
+| `@solana-program/compute-budget` | 0.20.0 |
+| `@solana-program/system` | 0.16.0 |
+| `@solana-program/token` | 0.18.0 |
+| `@solana-program/token-2022` | 0.20.1 |
+
+`@vitejs/plugin-react` stays `react()` with no React Compiler. The `document_start` content script stays `src/content/content-script.ts`; renaming it to `*.iife.ts` drops the `?script&module` inject URL. These bumps do not change wallet-driven confirm behavior.
+
+## Popout account chip
+
+Counted in this version. The popout sign-approval account chip lays the avatar, the account name, and the copy button in one row. `wallet/src/popout/styles/chrome.css` gives `.bar-wallet-hit` the same horizontal layout the popup already had.
+
 ## Out of scope
 
 - Implementing `wallet/src` or bumping `version.md`, `wallet/package.json`, or `wallet/manifest.config.ts` until the user asks to build this version

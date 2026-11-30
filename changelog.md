@@ -6,6 +6,14 @@
 
 Wallet-driven one-transaction actions (Send, Shield, Unshield, private Send, Register, and Merge of 52 notes or fewer) sign and submit when the user leaves the form, then show the existing confirming spinner. Settings has a Transaction approval row between Transaction fee and Wallet lock. Its switch, Wallet-driven transaction auto approval, defaults to on. Turning it off shows today’s approval screen with an action heading. Close-empty and Merge of 53 or more notes keep their current confirms. Site sign requests stay on approval.
 
+### Dependency bumps
+
+Direct wallet dependencies move to React 19.3.1, Vite 8.4.0, `@types/chrome` 0.3.9, `@types/react` 19.3.3, `@vitejs/plugin-react` 6.3.0, `@crxjs/vite-plugin` 3.0.0, and the Solana Kit 8.6 set: `@solana/kit` 8.6.0, `@solana/kit-plugin-rpc` 0.23.0, `@solana-program/compute-budget` 0.20.0, `@solana-program/system` 0.16.0, `@solana-program/token` 0.18.0, `@solana-program/token-2022` 0.20.1. Behavior of wallet-driven confirm is unchanged.
+
+### Popout account chip
+
+The popout sign-approval account chip lays the avatar, the account name, and the copy button in one row. `wallet/src/popout/styles/chrome.css` gives `.bar-wallet-hit` the same horizontal layout the popup already had.
+
 ---
 
 ## 0.60.0 — 2026-11-23
