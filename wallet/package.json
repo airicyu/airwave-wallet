@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@heliuslabs/spr": "^0.9.0-alpha",
+    "@heliuslabs/spr": "0.9.0-alpha",
     "@scure/bip39": "2.4.0",
     "@solana-program/compute-budget": "0.20.0",
     "@solana-program/system": "0.16.0",
