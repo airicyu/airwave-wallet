@@ -63,6 +63,14 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 
 不要點 test-web 的「危險樣本」，也不要在錢包裡核准：`#sign-tx-suspicious`、`#sign-tx-nonce`、`#sign-tx-steal`。沒有劇本使用它們。若簽名字畫面已打開，按拒絕。
 
+## Scenario 15–19（SNS 收款，0.62.0）
+
+- `sns.resolve` 使用**目前選中叢集**的 RPC，不是 `:8787` mock，也沒有 Debug 覆寫。標準設定是 Devnet `http://127.0.0.1:8899`，本機 validator 沒有 SNS 紀錄，所以 `16` 驗「完成的 `.sns` 名稱維持 `Address : -`」，`19`（成功解析、送出再用一次 resolve）保持 blocked。
+- 公開／私密 Send 的收款欄 placeholder 是 **Address or name.sns**（語言 English）。未解析時，欄位下方固定標籤 **Address :**，然後是字元 `-`。有效 base58 會立刻出現淺藍 pill（前 4 + `…` + 後 4）；`.sol` 與未完成名稱不會解析。
+- 地址簿新增畫面的欄位標籤仍是 **Address**，不是 catalog 裡未掛上畫面的 `addressCards.targetSns`。`.sns` 名片只存名稱，列表顯示該名稱、沒有 copy。測完刪掉 e2e 名片。
+- 解鎖後不要重載擴充，因此 `17` 不驗「重開擴充後仍在」。
+- 跑 `12`／`13` 時，Send 表單在收款欄下方會多出這條 resolved line；貼上有效地址就會看到 pill。送出路徑會先走 `confirmForSubmit`。
+
 ## Scenario 07（v1）
 
 - 需要能接受 v1 交易的本機 validator：Solana CLI / Agave **4.2+**（`enable_tx_v1`；本機已用 4.3.x 驗證過）。
@@ -72,7 +80,7 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 
 ## Scenario 格式
 
-行為劇本是 `scenarios/` 的短步驟（`01`–`14`；`04` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。
+行為劇本是 `scenarios/` 的短步驟（`01`–`19`；`04` 與 `19` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。`15`–`18` 覆蓋 0.62.0 的收款列與地址簿：公開 Send 對地址／部分字串／`.sol` 的即時列、本機 validator 上無法解析的 `.sns`、地址與 `.sns` 名片，以及 private Send 同一列。`19` 是成功解析路徑，blocked：`sns.resolve` 走目前叢集 RPC，本機 `8899` 沒有 SNS 紀錄，`:8787` mock 也不在這條路上。
 
 ## 視覺檢查
 

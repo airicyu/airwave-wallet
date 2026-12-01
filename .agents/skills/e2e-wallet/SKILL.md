@@ -71,7 +71,7 @@ Open `refs/{shell}/en/{id}.png` beside the live frame and check that shot's `loo
 
 ## Known limits
 
-- Scenarios 01–14 assert behavior, on-screen state, and logs. `04` is blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval.
+- Scenarios 01–19 assert behavior, on-screen state, and logs. `04` and `19` are blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval. `15`–`18` cover 0.62.0 public/private Send recipient resolution and address-book `.sns` targets on the local Devnet validator; `19` (successful `.sns` resolve) stays blocked because `sns.resolve` uses the selected cluster RPC.
 - A real docked Chrome Side panel is hard for ordinary Playwright to drive; agent or manual UI clicks are expected.
 
 ## Dangerous test-web samples
@@ -81,4 +81,10 @@ Do not click, and do not approve, the test-web panel **危險樣本**. Button id
 ## Sign message / Sign in (0.56+)
 
 Scenarios `08`–`10` cover `solana:signOffchainMessage` and `solana:signIn` via test-web `#sign-offchain`, `#sign-in-short`, `#sign-in-full`. Keep the real Side panel open so approvals land there (otherwise the wallet opens a popout). No airdrop. Visual goldens: `approve-offchain-message`, `approve-sign-in-short`, `approve-sign-in-full` (sidepanel × en only).
+
+## SNS recipient (0.62.0)
+
+Scenarios `15`–`18` cover the resolved line under public Send (`#send-recipient`) and private Send (`#private-send-recipient`), plus address-book address / `.sns` cards. Language English: placeholder **Address or name.sns**, label **Address :**, unresolved dash `-`, pill uses `shortAddr` (first 4, ellipsis `…`, last 4).
+
+`sns.resolve` uses the selected cluster RPC, not the `:8787` mock. With Devnet `http://127.0.0.1:8899`, a finished `.sns` name does not resolve (`16`). Do not change cluster or RPC to force a live resolve during the standard run; `19` stays blocked. After unlock, do not reload the extension, so `17` does not test persistence across a restart. Delete any e2e address-book cards at the end of `17`.
 

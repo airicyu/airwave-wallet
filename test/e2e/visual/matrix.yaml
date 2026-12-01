@@ -100,4 +100,35 @@ shots:
       - Nine lines are visible before scroll
       - Approve and Reject are both available
       - Do not Approve before the check
+  - id: send-recipient-unresolved
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: token-send
+    look:
+      - Recipient placeholder is Address or name.sns
+      - A resolved line starts with Address :
+      - The value is the character - (no pill, no error sentence)
+      - The label does not sit to the right of a book icon or pill
 
+  - id: send-recipient-address-pill
+    shells: [sidepanel]
+    prep: e2e-prep
+    settings: { cluster: Devnet }
+    enter: token-send
+    trigger: paste a valid base58 address in #send-recipient
+    look:
+      - The resolved line still starts with Address :
+      - A light-blue pill shows the short address (first 4, ellipsis, last 4)
+      - Hovering the pill shows the full address
+      - No SNS name is repeated on the line
+
+  - id: address-cards-add
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: address-cards-add
+    look:
+      - The target field label is Address
+      - The placeholder is Address or name.sns
+      - There is no separate .sns name label on this screen
