@@ -8,7 +8,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import { NATIVE_SOL_ID } from "../../shared/home";
-import { parsePublicKeyBase58 } from "../../shared/accounts";
 import { sendExtensionRequest } from "../../shared/protocol";
 import { apiErrorMessage } from "../../shared/i18n";
 import { amountUiToRaw, formatRawToAmountUi } from "../../shared/send";
@@ -19,12 +18,15 @@ import { syncWalletSendAbortId } from "../approval/ApprovalHost";
 import { markPrivateSendApproval, markPrivateSendPick, readPrivateSendDraft, writePrivateSendDraft } from "./private-send-draft";
 import { PrivacySkeleton } from "./PrivacySkeleton";
 import { UtxoReceipt } from "./UtxoReceipt";
-import { IconBook, IconX } from "../components/StrokeIcon";
-import { shortAddr } from "../lib/format";
+import { IconBook } from "../components/StrokeIcon";
+import type { AddressCard } from "../../shared/protocol";
+import { recipientMatchesAddressBook } from "../../shared/sns/sns-name";
+import { ResolvedRecipientLine } from "../send/ResolvedRecipientLine";
+import { useResolvedRecipient } from "../send/use-resolved-recipient";
 import { coverAmount, notesByAmountDesc, type SpendNote } from "./note-cover";
 import { loadPrivacyStatus, privacyRowForMint, SOL_MINT } from "./privacy-status";
 
-export function PrivateSendForm(): JSX.Element {
+export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] }): JSX.Element {
   const draft = readPrivateSendDraft();
   const { detailTokenId, homeTokenRows, setActiveWalletSendRequestId, navigateTo, setTitleOverride } = usePopupContext();
   const { t, locale } = useT();
@@ -39,6 +41,8 @@ export function PrivateSendForm(): JSX.Element {
   const [decimals, setDecimals] = useState<number | null>(null);
   const [registered, setRegistered] = useState<boolean | null>(null);
   const [formError, setFormError] = useState("");
+  const fromBook = recipientMatchesAddressBook(recipient, addressBook);
+  const { address: resolvedAddress, confirmForSubmit } = useResolvedRecipient(recipient);
   const [ready, setReady] = useState(false);
   const [building, setBuilding] = useState(false);
   const buildingRef = useRef(false);
@@ -71,19 +75,19 @@ export function PrivateSendForm(): JSX.Element {
   }, [mint]);
 
   useEffect(() => {
-    if (!parsePublicKeyBase58(recipient.trim())) {
+    if (!resolvedAddress) {
       setRegistered(null);
       return;
     }
     let cancelled = false;
-    void sendExtensionRequest("wallet.privacyRecipient", { address: recipient.trim() }).then((res) => {
+    void sendExtensionRequest("wallet.privacyRecipient", { address: resolvedAddress }).then((res) => {
       if (cancelled || !res.ok) return;
       setRegistered((res.result as { registered?: boolean }).registered === true);
     });
     return () => {
       cancelled = true;
     };
-  }, [recipient]);
+  }, [resolvedAddress]);
 
   const places = decimals ?? row?.decimals ?? 0;
   const target = amountUiToRaw(amount.trim(), places) ?? 0n;
@@ -108,10 +112,16 @@ export function PrivateSendForm(): JSX.Element {
     buildingRef.current = true;
     setBuilding(true);
     setFormError("");
+    const nextRecipient = await confirmForSubmit();
+    if (!nextRecipient) {
+      buildingRef.current = false;
+      setBuilding(false);
+      return;
+    }
     const res = await sendExtensionRequest("wallet.beginPrivateSend", {
       mint,
       amountUi: amount.trim(),
-      recipient: recipient.trim(),
+      recipient: nextRecipient,
       ids: picked,
     });
     if (!res.ok) {
@@ -125,11 +135,11 @@ export function PrivateSendForm(): JSX.Element {
     setActiveWalletSendRequestId(requestId);
     syncWalletSendAbortId(requestId);
     navigateTo("send-approval");
-  }, [amount, locale, mint, navigateTo, picked, recipient, setActiveWalletSendRequestId]);
+  }, [amount, confirmForSubmit, locale, mint, navigateTo, picked, setActiveWalletSendRequestId]);
 
   useRegisterDock({
     label: t("send.confirm"),
-    disabled: target <= 0n || !parsePublicKeyBase58(recipient.trim()) || overLimit || short || unregistered,
+    disabled: target <= 0n || !resolvedAddress || overLimit || short || unregistered,
     busy: building,
     onPrimary,
   });
@@ -170,53 +180,34 @@ export function PrivateSendForm(): JSX.Element {
       </div>
       <div className="token-send-recipient">
         <label className="field-label" htmlFor="private-send-recipient">{t("send.recipient")}</label>
-        {pickedLabel ? (
-          <div className="send-picked">
-            <strong>{pickedLabel}</strong>
-            <span className="mono">{shortAddr(recipient)}</span>
-            <button
-              type="button"
-              className="icon-btn ghost-inline"
-              title={t("addressCards.clear")}
-              aria-label={t("addressCards.clear")}
-              onClick={() => {
-                setRecipient("");
-                setPickedLabel("");
-                writePrivateSendDraft({ recipient: "", label: "" });
-              }}
-            >
-              <IconX />
-            </button>
-          </div>
-        ) : (
-          <div className="send-recipient-line">
-            <input
-              id="private-send-recipient"
-              className="token-send-input mono"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={t("send.recipientPlaceholder")}
-              value={recipient}
-              onChange={(event) => {
-                setRecipient(event.target.value);
-                setPickedLabel("");
-                writePrivateSendDraft({ recipient: event.target.value, label: "" });
-              }}
-            />
-            <button
-              type="button"
-              className="icon-btn"
-              title={t("addressCards.open")}
-              aria-label={t("addressCards.open")}
-              onClick={() => {
-                markPrivateSendPick();
-                navigateTo("send-pick");
-              }}
-            >
-              <IconBook />
-            </button>
-          </div>
-        )}
+        <div className="send-recipient-line">
+          <input
+            id="private-send-recipient"
+            className="token-send-input mono"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={t("send.recipientPlaceholder")}
+            value={recipient}
+            onChange={(event) => {
+              setRecipient(event.target.value);
+              setPickedLabel("");
+              writePrivateSendDraft({ recipient: event.target.value, label: "" });
+            }}
+          />
+          <button
+            type="button"
+            className="icon-btn"
+            title={t("addressCards.open")}
+            aria-label={t("addressCards.open")}
+            onClick={() => {
+              markPrivateSendPick();
+              navigateTo("send-pick");
+            }}
+          >
+            <IconBook />
+          </button>
+        </div>
+        <ResolvedRecipientLine address={resolvedAddress} fromBook={fromBook} />
       </div>
       </div>
       <hr className="token-send-rule" />

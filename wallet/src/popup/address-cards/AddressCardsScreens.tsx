@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSX, PointerEvent as ReactPointerEvent } from "react";
 import { isAddress } from "@solana/kit";
+import { finishedSnsName } from "../../shared/sns/sns-name";
 import { getExposedPublicKey } from "../../shared/accounts";
 import { accountVisualKind } from "../../shared/marks";
 import { sendExtensionRequest } from "../../shared/protocol";
@@ -159,8 +160,8 @@ export function AddressCardsScreen({ wallet }: { wallet: State }): JSX.Element {
                     <span className="account-name">{card.name}</span>
                   </div>
                   <div className="account-addr-row">
-                    <span className="addr">{shortAddr(card.address)}</span>
-                    <CopyIconButton text={card.address} />
+                    <span className="addr">{card.sns ?? shortAddr(card.address ?? "")}</span>
+                    {card.address ? <CopyIconButton text={card.address} /> : null}
                   </div>
                 </div>
               </div>
@@ -178,7 +179,7 @@ export function AddressCardsScreen({ wallet }: { wallet: State }): JSX.Element {
                 className="icon-btn trash-solid"
                 title={t("common.delete")}
                 aria-label={t("common.delete")}
-                onClick={() => void remove(card.id, card.address)}
+                onClick={() => void remove(card.id, card.sns ?? card.address ?? "")}
               >
                 <IconTrash />
               </button>
@@ -199,17 +200,17 @@ export function AddressCardsAddScreen(): JSX.Element {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const canSubmit = isAddress(address.trim()) && !busy && !blocked;
+  const sns = finishedSnsName(address);
+  const canSubmit = (Boolean(sns) || isAddress(address.trim())) && !busy && !blocked;
 
   useRegisterDock({
     label: t("addressCards.add"),
     disabled: !canSubmit,
     onPrimary: async () => {
       setBusy(true);
-      const res = await sendExtensionRequest("addressBook.add", {
-        name: name.trim(),
-        address: address.trim(),
-      });
+      const res = await sendExtensionRequest("addressBook.add", sns
+        ? { name: name.trim(), sns }
+        : { name: name.trim(), address: address.trim() });
       setBusy(false);
       if (!res.ok) {
         setBlocked(true);
@@ -244,7 +245,7 @@ export function AddressCardsAddScreen(): JSX.Element {
           id="address-card-address"
           type="text"
           spellCheck={false}
-          placeholder={t("onboarding.solanaPubkey")}
+          placeholder={t("send.recipientPlaceholder")}
           autoComplete="off"
           value={address}
           onChange={(e) => {
@@ -254,9 +255,7 @@ export function AddressCardsAddScreen(): JSX.Element {
           }}
         />
       </div>
-      {error || (address.trim() && !isAddress(address.trim())) ? (
-        <p className="inline-err">{error || t("addressCards.invalid")}</p>
-      ) : null}
+      {error ? <p className="inline-err">{error}</p> : null}
     </>
   );
 }
@@ -279,7 +278,7 @@ export function AddressCardRenameScreen({ wallet }: { wallet: State }): JSX.Elem
   });
   return (
     <>
-      <p className="muted addr-hint">{card ? shortAddr(card.address) : ""}</p>
+      <p className="muted addr-hint">{card?.sns ?? (card?.address ? shortAddr(card.address) : "")}</p>
       <div className="field">
         <label htmlFor="card-rename">{t("common.name")}</label>
         <input
@@ -352,10 +351,10 @@ export function SendPickScreen({ wallet }: { wallet: State }): JSX.Element {
         : wallet.addressBook.length === 0
           ? <p className="address-cards-empty">{t("addressCards.empty")}</p>
           : wallet.addressBook.map((card) => (
-              <button key={card.id} type="button" className="send-pick-row" onClick={() => choose(card.address, card.name)}>
+              <button key={card.id} type="button" className="send-pick-row" onClick={() => choose(card.sns ?? card.address ?? "", card.name || "book")}>
                 <span className="book-main">
                   <span className="account-name">{card.name}</span>
-                  <span className="mono dim">{shortAddr(card.address)}</span>
+                  <span className="mono dim">{card.sns ?? shortAddr(card.address ?? "")}</span>
                 </span>
               </button>
             ))}

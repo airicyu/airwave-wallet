@@ -18,7 +18,10 @@ export const STORAGE = {
 export type AddressCard = {
   id: string;
   name: string;
-  address: string;
+  /** Base58 target. Absent when `sns` is the stored target. */
+  address?: string;
+  /** Finished `.sns` name. Absent for an address card. */
+  sns?: string;
 };
 
 /** This build's local schema generation. Existing `*.v1` keys are generation 1. */

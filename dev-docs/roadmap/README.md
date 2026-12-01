@@ -79,6 +79,7 @@ This directory is the version contract for **airwave-wallet**. An agent with no 
 | [0.59.2](./0.59.2/INDEX.md) | shipped | Default decisions model `liquid/d1.2`. Report chain starts with DeepSeek flash latest |
 | [0.60.0](./0.60.0/INDEX.md) | shipped | Token-2022 Scaled UI Amount: Jupiter-aligned display on Home, Activity, Send, and sign sim deltas; chain amounts stay raw |
 | [0.61.0](./0.61.0/INDEX.md) | shipped | Wallet-driven auto-approval defaults on for one-transaction Send, Shield, Unshield, private Send, Register, and small Merge; off shows approval with an action heading. Also bumps the Solana Kit 8.6 set and the Vite 8 toolchain, and fixes the popout account chip row |
+| [0.62.0](./0.62.0/INDEX.md) | shipped | Public and private Send accept a `.sns` name. The address book can store an address or a `.sns` target. The resolved address stays visible |
 
 **Version numbers:** a **patch** on `x.y.z` (for example **0.3.1**) is only a bugfix for that minor. It does not schedule a new feature. A new feature is the next **minor** (0.3.0 → 0.4.0 → 0.5.0).
 

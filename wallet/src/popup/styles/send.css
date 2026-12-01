@@ -159,6 +159,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 10px;
 }
 
 .token-send-recipient .token-send-input {
@@ -186,6 +187,55 @@
   min-width: 0;
   color: var(--text-dim);
   font-size: 0.75rem;
+}
+
+.resolved-target {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 28px;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.resolved-label {
+  flex-shrink: 0;
+}
+
+.resolved-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.resolved-book {
+  color: var(--accent);
+  display: inline-flex;
+}
+
+.resolved-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #d7e9f8;
+  color: #16324d;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.resolved-copy {
+  border: 0;
+  background: transparent;
+  color: #16324d;
+  padding: 0;
+  width: 16px;
+  height: 16px;
 }
 
 .send-pick-tabs {

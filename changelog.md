@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.62.0 — 2026-12-01
+
+### SNS recipient
+
+Public Send and private Send accept a Solana address or a `.sns` name. The line under the field shows the address that will be used. The address book can store either target. `.sol` is not resolved.
+
+---
+
 ## 0.61.0 — 2026-11-29
 
 ### Wallet-driven changes confirm

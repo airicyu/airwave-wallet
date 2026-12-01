@@ -14,9 +14,11 @@ import type { State } from "../types";
 import { homeTokenRowForSendBalance } from "../../shared/send";
 import { beginTokenSend, findTokenRowById, halfSendAmount, maxSendAmount, sendFormValid, tokenBalanceRaw } from "./send-logic";
 import { patchSendDraft, readSendDraft } from "./send-draft";
-import { IconBook, IconX } from "../components/StrokeIcon";
-import { shortAddr } from "../lib/format";
+import { IconBook } from "../components/StrokeIcon";
 import { syncWalletSendAbortId } from "../approval/ApprovalHost";
+import { recipientMatchesAddressBook } from "../../shared/sns/sns-name";
+import { ResolvedRecipientLine } from "./ResolvedRecipientLine";
+import { useResolvedRecipient } from "./use-resolved-recipient";
 
 export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
   const {
@@ -61,12 +63,14 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
     }
   }
 
+  const fromBook = recipientMatchesAddressBook(recipient, wallet.addressBook);
+  const { address: resolvedAddress, confirmForSubmit } = useResolvedRecipient(recipient);
   const valid = sendFormValid({
     state: wallet,
     rows: homeTokenRows,
     detailTokenId,
     amount,
-    recipient,
+    recipient: resolvedAddress ?? "",
   });
 
   const onPrimary = useCallback(async () => {
@@ -78,15 +82,17 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
         rows: homeTokenRows,
         detailTokenId,
         amount,
-        recipient,
+        recipient: resolvedAddress ?? "",
       })
     ) {
       return;
     }
+    const nextRecipient = await confirmForSubmit();
+    if (!nextRecipient) return;
     const res = await beginTokenSend({
       tokenId: detailTokenId,
       amountUi: amount.trim(),
-      recipient: recipient.trim(),
+      recipient: nextRecipient,
       locale,
     });
     if (!res.ok) {
@@ -96,7 +102,7 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
     setActiveWalletSendRequestId(res.requestId);
     syncWalletSendAbortId(res.requestId);
     navigateTo("send-approval");
-  }, [amount, recipient, detailTokenId, homeTokenRows, wallet, locale, setActiveWalletSendRequestId, navigateTo]);
+  }, [amount, recipient, resolvedAddress, confirmForSubmit, detailTokenId, homeTokenRows, wallet, locale, setActiveWalletSendRequestId, navigateTo]);
 
   useRegisterDock({
     label: t("send.confirm"),
@@ -168,51 +174,32 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
           <label className="field-label" htmlFor="send-recipient">
             {t("send.recipient")}
           </label>
-          {pickedLabel ? (
-            <div className="send-picked">
-              <strong>{pickedLabel}</strong>
-              <span className="mono">{shortAddr(recipient)}</span>
-              <button
-                type="button"
-                className="icon-btn ghost-inline"
-                title={t("addressCards.clear")}
-                aria-label={t("addressCards.clear")}
-                onClick={() => {
-                  setRecipient("");
-                  setPickedLabel("");
-                  patchSendDraft({ recipient: "", label: "" });
-                }}
-              >
-                <IconX />
-              </button>
-            </div>
-          ) : (
-            <div className="send-recipient-line">
-              <input
-                type="text"
-                id="send-recipient"
-                className="token-send-input mono"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={t("send.recipientPlaceholder")}
-                value={recipient}
-                onChange={(e) => {
-                  setRecipient(e.target.value);
-                  setPickedLabel("");
-                  patchSendDraft({ recipient: e.target.value, label: "" });
-                }}
-              />
-              <button
-                type="button"
-                className="icon-btn"
-                title={t("addressCards.open")}
-                aria-label={t("addressCards.open")}
-                onClick={() => navigateTo("send-pick")}
-              >
-                <IconBook />
-              </button>
-            </div>
-          )}
+          <div className="send-recipient-line">
+            <input
+              type="text"
+              id="send-recipient"
+              className="token-send-input mono"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t("send.recipientPlaceholder")}
+              value={recipient}
+              onChange={(e) => {
+                setRecipient(e.target.value);
+                setPickedLabel("");
+                patchSendDraft({ recipient: e.target.value, label: "" });
+              }}
+            />
+            <button
+              type="button"
+              className="icon-btn"
+              title={t("addressCards.open")}
+              aria-label={t("addressCards.open")}
+              onClick={() => navigateTo("send-pick")}
+            >
+              <IconBook />
+            </button>
+          </div>
+          <ResolvedRecipientLine address={resolvedAddress} fromBook={fromBook} />
         </div>
         <p id="send-form-error" className="error" hidden={!formError}>
           {formError}

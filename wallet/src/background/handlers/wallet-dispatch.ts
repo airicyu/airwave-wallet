@@ -16,6 +16,7 @@ import { handleBeginShield } from "../privacy/begin-shield";
 import { handlePrivacyRegister, handlePrivacyStatus } from "../privacy/commands";
 import { handleGetHomeTokens } from "../home-tokens";
 import { respond } from "../messaging";
+import { handleResolveSns } from "../sns/resolve-sns-command";
 import {
   handleAddCombinedSub,
   handleAddressBookAdd,
@@ -86,6 +87,7 @@ export async function handleWalletCommand(
   if (req.command === "wallet.deleteAccount") return handleDeleteAccount(req);
   if (req.command === "wallet.disconnectOrigin") return handleDisconnectOrigin(req);
   if (req.command === "wallet.disconnectAllOrigins") return handleDisconnectAllOrigins(req);
+  if (req.command === "sns.resolve") return handleResolveSns(req);
   if (req.command === "wallet.beginSend") return handleBeginSend(req, sender);
   if (req.command === "addressBook.add") return handleAddressBookAdd(req);
   if (req.command === "addressBook.rename") return handleAddressBookRename(req);

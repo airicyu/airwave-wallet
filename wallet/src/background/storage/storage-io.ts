@@ -253,7 +253,12 @@ export async function readAddressBook(): Promise<AddressCard[]> {
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const row = item as Partial<AddressCard>;
-    if (typeof row.id !== "string" || typeof row.name !== "string" || typeof row.address !== "string") continue;
+    if (typeof row.id !== "string" || typeof row.name !== "string") continue;
+    if (typeof row.sns === "string" && row.sns.length > 0) {
+      cards.push({ id: row.id, name: row.name, sns: row.sns });
+      continue;
+    }
+    if (typeof row.address !== "string") continue;
     cards.push({ id: row.id, name: row.name, address: row.address });
   }
   return cards;

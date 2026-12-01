@@ -49,6 +49,16 @@ export default defineConfig({
     ],
   },
   plugins: [
+    {
+      name: "sns-kit-browser-shim",
+      enforce: "pre",
+      resolveId(source, importer) {
+        if (source !== "@solana/kit" || !importer) return null;
+        const nested = `${path.sep}@solana-name-service${path.sep}sns-sdk-kit${path.sep}`;
+        if (!importer.includes(nested)) return null;
+        return path.resolve(walletDir, "src/background/sns/kit-browser-shim.ts");
+      },
+    },
     react(),
     crx({ manifest }),
     copyLightHasherWasm(),

@@ -30,6 +30,11 @@ export const homeMessages = {
     "zh-Hans": "地址",
     "en": "Address",
   },
+  "addressCards.targetSns": {
+    "zh-Hant": ".sns 名稱",
+    "zh-Hans": ".sns 名称",
+    "en": ".sns name",
+  },
   "addressCards.deleteTitle": {
     "zh-Hant": "刪除",
     "zh-Hans": "删除",
@@ -121,9 +126,14 @@ export const homeMessages = {
     "en": "Recipient",
   },
   "send.recipientPlaceholder": {
-    "zh-Hant": "Base58 地址",
-    "zh-Hans": "Base58 地址",
-    "en": "Base58 address",
+    "zh-Hant": "地址或 name.sns",
+    "zh-Hans": "地址或 name.sns",
+    "en": "Address or name.sns",
+  },
+  "send.resolvedTarget": {
+    "zh-Hant": "對象地址 :",
+    "zh-Hans": "对象地址 :",
+    "en": "Address :",
   },
   "send.action": {
     "zh-Hant": "送出",

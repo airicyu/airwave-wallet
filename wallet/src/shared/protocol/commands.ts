@@ -56,6 +56,7 @@ export type AirwaveCommand =
   | "wallet.finishMergeBatch"
   | "wallet.cancelMergeBatch"
   | "wallet.beginSend"
+  | "sns.resolve"
   | "addressBook.add"
   | "addressBook.rename"
   | "addressBook.remove"

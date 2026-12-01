@@ -157,7 +157,7 @@ export function HomeViews(): JSX.Element {
 
           {currentView === "private-send" ? (
             <section id="screen-private-send" className="screen">
-              <PrivateSendForm />
+              <PrivateSendForm addressBook={wallet.addressBook} />
             </section>
           ) : null}
 

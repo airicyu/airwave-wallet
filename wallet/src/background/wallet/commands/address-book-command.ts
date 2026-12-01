@@ -5,6 +5,7 @@
 import { isAddress } from "@solana/kit";
 import type { ExtensionRequest, ExtensionResponse } from "../../../shared/protocol";
 import type { AddressCard } from "../../../shared/protocol";
+import { finishedSnsName } from "../../../shared/sns/sns-name";
 import { respond } from "../../messaging";
 import { readAddressBook, writeAddressBook } from "../../storage";
 
@@ -28,11 +29,23 @@ function payload(req: ExtensionRequest): Record<string, unknown> {
 export async function handleAddressBookAdd(req: ExtensionRequest): Promise<ExtensionResponse> {
   const body = payload(req);
   const name = typeof body.name === "string" ? body.name.trim() : "";
+  const sns = typeof body.sns === "string" ? finishedSnsName(body.sns) : null;
   const address = typeof body.address === "string" ? body.address.trim() : "";
-  if (!isAddress(address)) return fail(req, "INVALID_ADDRESS", "Invalid address");
+  const hasAddress = address.length > 0;
+  if (sns && hasAddress) return fail(req, "INVALID_ADDRESS", "Invalid address");
   const cards = await readAddressBook();
-  if (cards.some((c) => c.address === address)) return fail(req, "DUPLICATE_ADDRESS", "Duplicate address");
-  const card: AddressCard = { id: crypto.randomUUID(), name, address };
+  let card: AddressCard;
+  if (sns) {
+    if (cards.some((c) => c.sns === sns)) return fail(req, "DUPLICATE_ADDRESS", "Duplicate address");
+    card = { id: crypto.randomUUID(), name, sns };
+  } else if (hasAddress && isAddress(address)) {
+    if (cards.some((c) => c.address === address)) return fail(req, "DUPLICATE_ADDRESS", "Duplicate address");
+    card = { id: crypto.randomUUID(), name, address };
+  } else if (typeof body.sns === "string" && body.sns.trim()) {
+    return fail(req, "INVALID_SNS", "Invalid .sns name");
+  } else {
+    return fail(req, "INVALID_ADDRESS", "Invalid address");
+  }
   await writeAddressBook([...cards, card]);
   return ok(req, card);
 }

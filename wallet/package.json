@@ -1,6 +1,6 @@
 {
   "name": "@airwave/wallet",
-  "version": "0.61.0",
+  "version": "0.62.0",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -12,6 +12,7 @@
   "dependencies": {
     "@heliuslabs/spr": "0.9.0-alpha",
     "@scure/bip39": "2.4.0",
+    "@solana-name-service/sns-sdk-kit": "1.0.1",
     "@solana-program/compute-budget": "0.20.0",
     "@solana-program/system": "0.16.0",
     "@solana-program/token": "0.18.0",

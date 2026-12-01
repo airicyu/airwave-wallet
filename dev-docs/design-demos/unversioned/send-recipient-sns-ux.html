@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airwave — 轉帳收款人與 .sns（概念稿）</title>
+    <!--
+      Informal. Not a version contract.
+      User approved this screen on 2026-12-01.
+      Send recipient: the field keeps the raw text. The widget under it is the only verification surface.
+      A chain lookup runs at most once per second, and only when the text is a finished .sns name.
+      A Solana address is recognized locally. Partial text leaves the widget empty.
+    -->
+    <style>
+      :root {
+        --bg: #0f1419;
+        --bg-elevated: #161c24;
+        --fill: #1e2630;
+        --stroke: #2a3542;
+        --stroke-soft: #222a34;
+        --text: #e8eef4;
+        --text-muted: #9aa7b4;
+        --text-dim: #6b7785;
+        --accent: #3d9cf0;
+        --danger: #c75050;
+        --ok: #4ecb8d;
+        --popup-w: 384px;
+        --popup-h: 640px;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --font: "Segoe UI", "Microsoft JhengHei UI", "PingFang TC", sans-serif;
+        --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background: #080b0e;
+        color: var(--text);
+        line-height: 1.45;
+      }
+      .page { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+      h1 { font-size: 1.28rem; font-weight: 600; margin: 0 0 8px; }
+      .lede { color: var(--text-muted); margin: 0 0 18px; max-width: 54rem; font-size: 0.92rem; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+      .chip {
+        border: 1px solid var(--stroke);
+        background: var(--bg-elevated);
+        color: var(--text);
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .chip:hover { border-color: var(--text-dim); }
+      .chip.active { border-color: var(--accent); background: #1a2838; }
+      .layout {
+        display: grid;
+        grid-template-columns: var(--popup-w) 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+      .phone-cap { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; }
+      .phone {
+        width: var(--popup-w);
+        height: var(--popup-h);
+        border: 1px solid var(--stroke);
+        border-radius: 16px;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--stroke-soft);
+        background: var(--bg-elevated);
+        min-height: 52px;
+      }
+      .back {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid var(--stroke);
+        background: transparent;
+        color: var(--text);
+        font-size: 1rem;
+      }
+      .top h2 { font-size: 0.95rem; margin: 0; font-weight: 600; }
+      .body { padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+      .token-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+      }
+      .mint {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #2a2418;
+        color: #e8b84a;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .token-name { font-weight: 600; }
+      .token-bal { color: var(--text-dim); font-size: 0.78rem; }
+      label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; }
+      .amount {
+        width: 100%;
+        background: var(--fill);
+        border: 1px solid var(--stroke);
+        color: var(--text);
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+        font-size: 1rem;
+      }
+      .recipient-line { display: flex; gap: 8px; }
+      .recipient-line input {
+        flex: 1;
+        min-width: 0;
+        background: var(--fill);
+        border: 1px solid var(--stroke);
+        color: var(--text);
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+        font-family: var(--mono);
+        font-size: 0.82rem;
+      }
+      .book-btn {
+        width: 40px;
+        flex-shrink: 0;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--stroke);
+        background: var(--fill);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .widget {
+        min-height: 36px;
+        padding: 4px 2px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.82rem;
+      }
+      .widget.filled {
+        color: var(--text);
+        text-align: left;
+        width: 100%;
+      }
+      .widget-main { min-width: 0; flex: 1; }
+      .widget-title { display: block; font-size: 0.84rem; color: var(--text-muted); }
+      .addr-line {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .addr-line .widget-title { display: inline; flex-shrink: 0; }
+      .pill-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #d7e9f8;
+        color: #16324d;
+        font-family: var(--mono);
+        font-size: 0.78rem;
+      }
+      .copy {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 0.85rem;
+        padding: 0 2px;
+        line-height: 1;
+      }
+      .pill .copy { color: #16324d; }
+      .pill .copy:hover { color: #000; }
+      .book-mark {
+        color: var(--accent);
+        flex-shrink: 0;
+        font-size: 0.85rem;
+      }
+      .foot {
+        margin-top: auto;
+        padding: 12px 14px 16px;
+      }
+      .send {
+        width: 100%;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 650;
+        font-size: 0.95rem;
+      }
+      .send:disabled { background: #2a3544; color: var(--text-dim); }
+      .notes { color: var(--text-muted); font-size: 0.9rem; }
+      .notes h3 { color: var(--text); font-size: 0.95rem; margin: 0 0 8px; }
+      .notes ul { margin: 0; padding-left: 1.1rem; }
+      .notes li { margin: 0 0 8px; }
+      .log {
+        margin-top: 16px;
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        color: var(--text-dim);
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <h1>轉帳收款人與 .sns</h1>
+      <p class="lede">
+        非正式概念稿。輸入框只留原文。下方 widget 才是核對「這筆會進哪個地址」。
+        半截內容不查詢。合法地址在本地辨認。完整的 <code>name.sns</code> 最多每秒查一次。
+        查不到名稱時 widget 保持空白。滑過短地址可看全文，旁邊可複製。
+      </p>
+      <div class="controls" id="modes">
+        <button class="chip active" type="button" data-mode="public">公開送出</button>
+        <button class="chip" type="button" data-mode="private">私人送出</button>
+      </div>
+      <div class="controls" id="presets">
+        <button class="chip active" type="button" data-preset="empty">空白</button>
+        <button class="chip" type="button" data-preset="partial">輸入到一半</button>
+        <button class="chip" type="button" data-preset="address">合法地址</button>
+        <button class="chip" type="button" data-preset="sns">alice.sns</button>
+        <button class="chip" type="button" data-preset="sns-fail">查無名稱</button>
+        <button class="chip" type="button" data-preset="book-address">通訊錄地址</button>
+        <button class="chip" type="button" data-preset="book-sns">通訊錄 .sns</button>
+      </div>
+      <div class="layout">
+        <div>
+          <div class="phone-cap">Popup 384 × 640</div>
+          <div class="phone">
+            <div class="top">
+              <button class="back" type="button" aria-label="返回">‹</button>
+              <h2 id="screen-title">送出</h2>
+            </div>
+            <div class="body">
+              <div class="token-row">
+                <div class="mint">◎</div>
+                <div>
+                  <div class="token-name">SOL</div>
+                  <div class="token-bal" id="token-bal">可用 1.24</div>
+                </div>
+              </div>
+              <div>
+                <label for="amount">數量</label>
+                <input id="amount" class="amount" value="0.1" readonly />
+              </div>
+              <div>
+                <label for="recipient">收款人</label>
+                <div class="recipient-line">
+                  <input id="recipient" spellcheck="false" autocomplete="off" placeholder="地址或 name.sns" />
+                  <button class="book-btn" type="button" id="book" title="通訊錄" aria-label="通訊錄">▤</button>
+                </div>
+              </div>
+              <div class="widget" id="widget"></div>
+              <p class="token-bal" id="note-line" hidden>自動選取 2 張票據</p>
+            </div>
+            <div class="foot">
+              <button class="send" id="send" type="button" disabled>送出</button>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h3>這一稿固定的規則</h3>
+          <ul>
+            <li>空白、半截地址、還沒打完的名稱、查不到的名稱：只顯示「對象地址 : -」，送出不可按。</li>
+            <li>整段是合法地址：widget 顯示前 4 碼與後 4 碼。不打 RPC。</li>
+            <li>整段是 <code>name.sns</code> 且查得到：只顯示短地址 pill。名稱已在輸入框，不再重複。查不到就顯示「對象地址 : -」。</li>
+            <li>滑過短地址會看到完整地址。複製鈕把完整地址放進剪貼簿。</li>
+            <li>從通訊錄選取才出現小圖示。再改輸入框，圖示消失。</li>
+            <li>公開送出與私人送出共用這一列。私人送出多顯示私人餘額與票據列。</li>
+            <li>送出前用當時的字串再解析一次。這份稿只示範畫面。</li>
+          </ul>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const SAMPLE = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
+      const BOOK = {
+        address: {
+          raw: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+          title: "Alice",
+        },
+        sns: { raw: "alice.sns", title: "Alice" },
+      };
+      const SNS = {
+        "alice.sns": SAMPLE,
+        "bob.sns": null,
+      };
+
+      const recipient = document.getElementById("recipient");
+      const widget = document.getElementById("widget");
+      const send = document.getElementById("send");
+      const log = document.getElementById("log");
+      let fromBook = false;
+      let resolved = "";
+      let lookupTimer = 0;
+      let lastLookupAt = 0;
+      let lookupGen = 0;
+
+      function shortAddr(value) {
+        if (value.length <= 8) return value;
+        return value.slice(0, 4) + "…" + value.slice(-4);
+      }
+
+      function isAddress(value) {
+        return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
+      }
+
+      function isSns(value) {
+        return /^[a-z0-9-]{1,32}\.sns$/.test(value);
+      }
+
+      function paintEmpty() {
+        widget.className = "widget";
+        widget.innerHTML = '<span class="addr-line"><span class="widget-title">對象地址 :</span><span>-</span></span>';
+        send.disabled = true;
+        resolved = "";
+      }
+
+      function addrLine(addr) {
+        const mark = fromBook ? '<span class="book-mark" title="來自通訊錄">▤</span>' : "";
+        return (
+          '<span class="addr-line"><span class="widget-title">對象地址 :</span><span class="pill-group">' +
+          mark +
+          '<span class="pill"><span title="' +
+          addr +
+          '">' +
+          shortAddr(addr) +
+          '</span><button class="copy" type="button" data-copy="' +
+          addr +
+          '" title="複製">⧉</button></span></span></span>'
+        );
+      }
+
+      function paintAddress(addr) {
+        resolved = addr;
+        widget.className = "widget filled";
+        widget.innerHTML = '<span class="widget-main">' + addrLine(addr) + "</span>";
+        send.disabled = false;
+      }
+
+      function paintSns(name, addr) {
+        resolved = addr;
+        widget.className = "widget filled";
+        widget.innerHTML = '<span class="widget-main">' + addrLine(addr) + "</span>";
+        send.disabled = false;
+      }
+
+      function paintPending(name) {
+        widget.className = "widget filled";
+        widget.innerHTML = '<span class="addr-line"><span class="widget-title">對象地址 :</span><span>-</span></span>';
+        send.disabled = true;
+        resolved = "";
+      }
+
+      function paintFail() {
+        paintEmpty();
+      }
+
+      function note(line) {
+        log.textContent = line;
+      }
+
+      function applyResolved(name, gen) {
+        if (gen !== lookupGen) return;
+        if (recipient.value.trim() !== name) return;
+        const hit = SNS[name];
+        if (hit) paintSns(name, hit);
+        else paintFail();
+        note("查詢 " + name + " · 每秒最多一次");
+      }
+
+      function scheduleSns(name) {
+        const gen = ++lookupGen;
+        paintPending(name);
+        const wait = Math.max(0, 1000 - (Date.now() - lastLookupAt));
+        clearTimeout(lookupTimer);
+        lookupTimer = setTimeout(() => {
+          lastLookupAt = Date.now();
+          applyResolved(name, gen);
+        }, wait);
+      }
+
+      function sync() {
+        const value = recipient.value.trim();
+        if (!value || (!isAddress(value) && !isSns(value))) {
+          lookupGen++;
+          clearTimeout(lookupTimer);
+          paintEmpty();
+          return;
+        }
+        if (isAddress(value)) {
+          lookupGen++;
+          clearTimeout(lookupTimer);
+          paintAddress(value);
+          note("本地辨認地址 · 不打 RPC");
+          return;
+        }
+        scheduleSns(value);
+      }
+
+      recipient.addEventListener("input", () => {
+        fromBook = false;
+        document.querySelectorAll(".chip").forEach((chip) => chip.classList.remove("active"));
+        sync();
+      });
+
+      widget.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-copy]");
+        if (!button) return;
+        event.preventDefault();
+        navigator.clipboard.writeText(button.dataset.copy).then(() => {
+          note("已複製完整地址");
+        });
+      });
+
+      const presets = {
+        empty: () => {
+          fromBook = false;
+          recipient.value = "";
+        },
+        partial: () => {
+          fromBook = false;
+          recipient.value = "alice.s";
+        },
+        address: () => {
+          fromBook = false;
+          recipient.value = SAMPLE;
+        },
+        sns: () => {
+          fromBook = false;
+          recipient.value = "alice.sns";
+        },
+        "sns-fail": () => {
+          fromBook = false;
+          recipient.value = "bob.sns";
+        },
+        "book-address": () => {
+          fromBook = true;
+          recipient.value = BOOK.address.raw;
+        },
+        "book-sns": () => {
+          fromBook = true;
+          recipient.value = BOOK.sns.raw;
+        },
+      };
+
+      document.getElementById("presets").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-preset]");
+        if (!button) return;
+        document.querySelectorAll(".chip").forEach((chip) => chip.classList.remove("active"));
+        button.classList.add("active");
+        presets[button.dataset.preset]();
+        sync();
+      });
+
+      document.getElementById("modes").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-mode]");
+        if (!button) return;
+        document.querySelectorAll("#modes .chip").forEach((chip) => chip.classList.remove("active"));
+        button.classList.add("active");
+        const priv = button.dataset.mode === "private";
+        document.getElementById("screen-title").textContent = priv ? "私人送出 (SOL)" : "送出";
+        document.getElementById("token-bal").textContent = priv ? "私人餘額 0.84" : "可用 1.24";
+        document.getElementById("note-line").hidden = !priv;
+        document.getElementById("send").textContent = priv ? "確認" : "送出";
+      });
+
+      document.getElementById("book").addEventListener("click", () => {
+        const button = document.querySelector('[data-preset="book-sns"]');
+        document.querySelectorAll(".chip").forEach((chip) => chip.classList.remove("active"));
+        button.classList.add("active");
+        presets["book-sns"]();
+        sync();
+      });
+
+      sync();
+    </script>
+  </body>
+</html>
