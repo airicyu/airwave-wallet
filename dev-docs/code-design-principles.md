@@ -58,7 +58,7 @@ Count **code lines** only: physical lines that have code. **Blank lines do not c
 - A split does not change behavior, exported names, CSS class names, commands, or storage keys unless the INDEX says so.
 - Do not split a large file in the same change that moves it to another folder. A path change and a responsibility change are different diffs.
 
-Opening a version reminds the user of files that miss these sizes or headers. The reminder does not itself schedule a split. The thresholds are in the version-delivery skill.
+Opening a version reminds the user of files that miss these sizes or headers. The reminder does not itself schedule a split. The reminder procedure is in the version-delivery skill.
 
 ## 6. Folder structure
 

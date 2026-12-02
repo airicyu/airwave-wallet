@@ -39,6 +39,8 @@ A contract is complete only when an agent with no chat can answer:
 
 If any answer depends on "we said so in chat," it is not written yet.
 
+When this version only changes strings or amounts on a screen that an earlier shipped INDEX already specifies, name those strings and the calculation. Cite that INDEX. Do not copy that screen's chrome again.
+
 ---
 
 ## 2. Language
@@ -66,7 +68,7 @@ These apply until a version's `INDEX.md` explicitly overrides one. Do not break 
 4. **Messages:** typed command plus `requestId`. The result returns only to the originating tab. No broadcast to every tab by default.
 5. **Do not** RSA-encrypt every inject↔extension operation result.
 6. **Dependencies:** keep the extension's third-party surface small. Adding one needs a reason.
-7. **Numbers:** do not use JavaScript `number` for amounts, balances, fees, or simulation deltas. Chain integer units (`lamports`, token base units) are `BigInt` built from strings, never via a JSON `number`. Decimals use `big.js` (not installed yet; add it on first use). Do not switch to `decimal.js`.
+7. **Numbers:** do not use JavaScript `number` for amounts, balances, fees, or simulation deltas. Chain integer units (`lamports`, token base units) are `BigInt` built from strings, never via a JSON `number`. Decimals use `big.js`. Do not switch to `decimal.js`.
 8. **Agent (when built):** runs in a sandbox with no `chrome.*` (or an equivalent isolation). Query-only. The host calls the LLM and MCP. The agent never touches the vault and never signs. Correctness does not depend on a long-lived background page.
 
 ---
@@ -96,19 +98,18 @@ Backlog ideas live in [`backlog/INDEX.md`](backlog/INDEX.md). When an idea is sc
 Each `INDEX.md` starts with:
 
 ```text
-Status: draft | in progress | done | shipped
+Status: draft | in progress | shipped
 ```
 
 | Status | Meaning |
 |--------|---------|
 | `draft` | The contract is still being written. Do not implement. |
 | `in progress` | Someone is writing code. |
-| `done` | Acceptance is met and the version is not installed yet. |
 | `shipped` | The user has taken this version. |
 
 The status table in [`README.md`](README.md) is the **source of truth**. Each version's `INDEX.md` status must match that row.
 
-**Shipping.** The user decides when a version ships. On ship, in the same change: set that row and the `INDEX` to `shipped`, and set the shipped version in `version.md`, `wallet/package.json`, `wallet/manifest.config.ts`, and the version sentence in the repo-root `README.md`.
+**Shipping.** The user decides when a version ships. On ship, in the same change, set that row and the `INDEX` to `shipped`, and update the ship files below.
 
 **Do not open the next version on your own.** While the previous version is not `shipped`, do not start a new version directory. If the user asks for one anyway, remind them and let them decide.
 
@@ -123,6 +124,18 @@ The status table in [`README.md`](README.md) is the **source of truth**. Each ve
 **Push.** The user pushes by hand. Shipping, editing, and committing do not include `git push`. Do not push unless the user asks.
 
 Update [`README.md`](README.md) when a version is added or its status changes. [`changelog.md`](../../changelog.md) records what shipped. It does not replace `INDEX.md`. Under a version heading, give each feature its own title and one paragraph of complete sentences under that title. Put a horizontal rule between versions. Do not pack the whole version into one block.
+
+### Ship files
+
+| File | On ship |
+|------|---------|
+| [`version.md`](../../version.md) | The shipped version, one line. This file equals the latest `shipped` row |
+| [`wallet/package.json`](../../wallet/package.json) | `version` matches `version.md` |
+| [`wallet/manifest.config.ts`](../../wallet/manifest.config.ts) | `version` matches `version.md` |
+| [`changelog.md`](../../changelog.md) | A heading for this version. `Next` has no sentence that still belongs to this version |
+| [`dev-docs/roadmap/README.md`](README.md) | That version's row is `shipped` |
+| That version's `INDEX.md` | `Status: shipped` |
+| Repo-root [`README.md`](../../README.md) | The version sentence matches `version.md` |
 
 ---
 
@@ -148,7 +161,7 @@ Each version has **one** `HANDOFF.md`:
 * **Done this session** — files and decisions written
 * **Next session** — the first thing to do, and what not to redo
 
-When the version is `done` or `shipped`, `HANDOFF.md` may shrink to a pointer at `INDEX.md`. Do not leave a second handoff.
+When the version is `shipped`, `HANDOFF.md` may shrink to a pointer at `INDEX.md`. Do not leave a second handoff.
 
 ---
 
@@ -164,11 +177,3 @@ How to review, who writes it, and how Tracks run: [`agent-workflow.md`](agent-wo
 * A second copy of another version's `how.md` (link it)
 * Secrets (see Privacy)
 * A line-by-line code review (that belongs in `implementation-review.md`, and only for the current version)
-
----
-
-## 12. Three day-one rules
-
-1. **Pending does not live in `chrome.storage`.**
-2. **Durable state syncs through `chrome.storage.onChanged`.**
-3. **Vault keys are not a hard-coded password, and they are not stored in plaintext for long.**

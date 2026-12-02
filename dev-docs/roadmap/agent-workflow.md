@@ -10,7 +10,7 @@ How agents review and how Tracks run. Read [`GUIDELINES.md`](GUIDELINES.md) for 
 |------|--------|----------|
 | **Implementer** | `wallet/`, `test/test-web/`, and this version's `HANDOFF.md` | Its own final review |
 | **Design reviewer** | `docs/design-review.md` | Feature code |
-| **Implementation reviewer** | `docs/implementation-review.md` | Feature code while reviewing (a fix is a new Track afterward) |
+| **Implementation reviewer** | `docs/implementation-review.md` | Feature code while reviewing |
 | **Human** | Says when it ships. Runs the hand-test in `INDEX.md` | — |
 
 The implementer may be the same agent as a reviewer **only after a new conversation**. Do not let the writer grade their own design.
@@ -24,7 +24,6 @@ draft  (INDEX, reasoning, how)
   → design-review.md     stop until High is fixed or the human waives it
   → implement Tracks
   → implementation-review.md
-  → done
   → human hand-test
   → shipped
 ```
@@ -36,9 +35,7 @@ draft  (INDEX, reasoning, how)
 | **Implementation review** | All Tracks for the version are done, or the human asks for a review | No, unless the version changes no code (docs only) |
 | **Security review** | The version touches the vault, session, pending, message routing, or inject | May be a section inside the implementation review. Use a dedicated pass when the diff is large |
 
-`/version-delivery` runs the design review itself. It does not spawn a sub-agent for that gate.
-
-The source-file smell reminder is the list in the root `AGENTS.md` under "Cutting a version". Count code lines only under `wallet/src` (blanks and full-line comments do not count), as [`code-design-principles.md`](../code-design-principles.md) defines. Tell the user, in Traditional Chinese, each path and count for: a `.ts`, `.tsx`, or `.css` file over 400 code lines; a command file directly under `background/wallet/` at 150 code lines or more that is not already inside that command's folder; a `.ts` file with no English responsibility header.
+The source-file smell reminder lists the groups in [`code-design-principles.md`](../code-design-principles.md) section 5. Count code lines as that section defines. Tell the user, in Traditional Chinese, each path and count. The version-delivery skill owns that reminder.
 
 ---
 
@@ -53,7 +50,7 @@ Write to `dev-docs/roadmap/X.Y.Z/docs/design-review.md`.
 1. **Load-bearing decisions.** Does `reasoning` name the approach and the alternatives that were dropped?
 2. **Acceptance.** Can every checkbox in `INDEX` be performed by a human? Any "and so on"?
 3. **Scope.** Does `how.md` smuggle in work that `INDEX` puts out of scope?
-4. **Entity ownership.** For a new UI block or a new state object, which layer creates it, which layer destroys it, and does it survive the parent redraw? See [`.cursor/rules/component-hierarchy.mdc`](../../.cursor/rules/component-hierarchy.mdc).
+4. **Entity ownership.** For a new UI block or a new state object, which layer creates it, which layer destroys it, and does it survive the parent redraw?
 5. **Architecture.** Pending, storage sync, custody, and message routing must match [GUIDELINES.md](GUIDELINES.md) section 4, or `INDEX` must name the exception.
 6. **Overlap.** If this repeats 0.1.0, say whether it replaces that path or runs in parallel.
 7. **Hand-test.** Are the `test-web` steps one path, not "test everything"?
@@ -66,17 +63,7 @@ Write to `dev-docs/roadmap/X.Y.Z/docs/design-review.md`.
 
 ### Output shape
 
-```text
-# Design review — X.Y.Z
-
-Reviewed: INDEX, reasoning, how (no HANDOFF required)
-
-## Load-bearing decisions
-## Findings
-### High / Medium / Low
-## Waiver
-## Verdict: proceed | proceed after fixes | stop
-```
+Use [`.agents/skills/version-delivery/review-template.md`](../../.agents/skills/version-delivery/review-template.md). Append rounds to the same file.
 
 **High** means do not implement until `how.md` changes or the human waives it in this file.
 
@@ -121,18 +108,7 @@ Write to `docs/implementation-review.md`.
 
 ### Output shape
 
-```text
-# Implementation review — X.Y.Z
-
-Reviewed at: <commit or "working tree">
-Tracks: A, B, …
-
-## Match to how.md
-## Findings
-### High / Medium / Low
-## Fix log
-## Verdict: accept | accept with fixes | reject
-```
+Use [`.agents/skills/version-delivery/review-template.md`](../../.agents/skills/version-delivery/review-template.md). Append rounds to the same file.
 
 **High** means it does not match the contract, or it breaks a GUIDELINES ban. Fix in a follow-up, then append the fix log. Do not silently rewrite history.
 
@@ -151,7 +127,7 @@ Tracks: A, B, …
 
 * **Source shape.** Security first, then smallest design, one responsibility, file-size cuts, and folder boundaries. See [code-design-principles.md](../code-design-principles.md).
 * **UI copy.** Errors and empty states are one short sentence. Buttons are verbs. See [ui-design-principles.md](../ui-design-principles.md).
-* **Component ownership.** The parent creates and destroys. A child does not outlive the request that spawned it. See [component-hierarchy.mdc](../../.cursor/rules/component-hierarchy.mdc).
+* **Component ownership.** The parent creates and destroys. A child does not outlive the request that spawned it.
 * **Manual test.** `test/test-web/` is the dApp. Do not assume an external site must change.
 * **Dependencies.** A new npm package needs a sentence in `reasoning`.
 * **Version delivery.** The steps and the copy-paste prompts live in `.agents/skills/version-delivery/`.

@@ -23,13 +23,8 @@ Read first:
 7. INDEX anchor code: sample whether current code conflicts with the proposal (current code not yet implementing this version is not a design HIGH)
 8. Do not treat backlog or unscheduled ideas as decided
 
-Product hard contract (a violation is HIGH; in force until the INDEX explicitly replaces it; see GUIDELINES):
-- The service worker is the only authority for pending; a popout carries only requestId
-- Results return only to the originating tab / frame; do not broadcast by default
-- Durable config uses chrome.storage + onChanged; do not use a handwritten rehydrate bus as the main sync path
-- Pending does not go into durable Zustand
-- No hardcoded password, no plaintext password persisted long-term; inject does not hold a long-lived private key; signing happens in the extension UI
-- Do not declare Wallet Standard methods that are not implemented
+Product hard contract (a violation is HIGH; in force until the INDEX explicitly replaces it):
+- Follow dev-docs/roadmap/GUIDELINES.md section 4. Do not restate those bans in this review.
 
 Task: write or update the single file dev-docs/roadmap/<VER>/docs/design-review.md.
 If the file exists: append this round, keep prior finding titles, do not renumber stable IDs, and check that items marked closed last round are actually written into INDEX / HOW / HANDOFF.

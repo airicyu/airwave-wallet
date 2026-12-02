@@ -49,7 +49,7 @@ One card is one account.
 - **Connected sites:** rows of granted origins. Disconnect uses an icon-only button (`title` Disconnect). Do not use "Disconnect all." An empty list is one short line, not a table.
 - **Home:** two segments, **Tokens** and **Activity**. Tokens is the default. The list area scrolls inside the shell (`overflow-y: auto`, `min-height: 0`). Activity may be empty in this version. Empty copy is one short line.
 - **Token rows:** amount and symbol. USD fiat is not in this version.
-- **Primary actions:** full-width at the bottom (Create account, Save). Follow the [extension-page skill](../.agents/skills/extension-page/SKILL.md).
+- **Primary actions:** full-width at the bottom (Create account, Save).
 
 ## 6. Do not
 
