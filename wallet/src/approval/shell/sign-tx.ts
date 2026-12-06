@@ -1,6 +1,8 @@
 /**
  * Sign-transaction body: simulation RPC, delta paint, and fee-slot refresh.
  * Does not resolve pending or paint wallet-send status cards.
+ *
+ * An auto simulation that finishes while the failure-log sheet is open is dropped. Closing that sheet starts one new auto simulation. A fail whose err is BlockhashNotFound stops the auto-sim timer. That same transaction cannot simulate differently afterward. Manual retry and CU apply still run.
  */
 import { sendExtensionRequest } from "../../shared/protocol";
 import type { SimulatePendingTxResult } from "../../shared/tx";
@@ -25,6 +27,11 @@ import { blockhashProbeBlocksApprove, resetBlockhashProbeSession, syncBlockhashM
 import { isSignTxKind } from "./kinds";
 import { progressUserMessage, tr } from "./locale";
 import { showGone } from "./gone";
+import {
+  dismissFailDetailSheet,
+  isFailDetailSheetOpen,
+  setFailDetailSheetOnClosed,
+} from "../fail-detail-sheet";
 
 export function applyApproveFromSimulation(sim: SimulatePendingTxResult | null): void {
   if (sess.approveHoldTimer != null) return;
@@ -42,6 +49,13 @@ export function applyApproveFromSimulation(sim: SimulatePendingTxResult | null):
     return;
   }
   setSignButtons({ approve: false });
+}
+
+function isBlockhashNotFoundErr(err: unknown): boolean {
+  if (err === "BlockhashNotFound") return true;
+  if (err == null || typeof err !== "object") return false;
+  const record = err as Record<string, unknown>;
+  return Object.keys(record).length === 1 && "BlockhashNotFound" in record;
 }
 
 function refreshFeeTotal(sim: SimulatePendingTxResult | null, loading: boolean): void {
@@ -139,7 +153,8 @@ export function renderSignTransactionBody(sim: SimulatePendingTxResult | null, l
   }
 }
 
-export async function runSimulation(): Promise<void> {
+export async function runSimulation(origin: "auto" | "user" = "user"): Promise<void> {
+  if (origin === "auto" && (isFailDetailSheetOpen() || sess.blockhashNotFound)) return;
   if (!sess.requestId || !sess.pending || !isSignTxKind(sess.pending.kind)) return;
   if (isSendStatusLocked()) return;
   const myGen = ++sess.simGen;
@@ -165,12 +180,15 @@ export async function runSimulation(): Promise<void> {
   const res = await sendExtensionRequest("ui.simulatePendingTx", payload);
   if (isSendStatusLocked() || sess.requestEnded || myGen !== sess.simGen) return;
   sess.simulating = false;
+  if (!res.ok && res.error?.code === "NOT_FOUND") {
+    sess.cuApplyBusy = false;
+    dismissFailDetailSheet();
+    showGone();
+    return;
+  }
+  if (origin === "auto" && isFailDetailSheetOpen()) return;
   sess.cuApplyBusy = false;
   if (!res.ok) {
-    if (res.error?.code === "NOT_FOUND") {
-      showGone();
-      return;
-    }
     sess.lastSim = {
       outcome: "rpc",
       reason: res.error?.code ?? "SIM_RPC",
@@ -197,6 +215,10 @@ export async function runSimulation(): Promise<void> {
     } else if (result.cuPrice != null) {
       sess.localCuPrice = result.cuPrice;
     }
+    if (result.outcome === "fail" && isBlockhashNotFoundErr(result.err)) {
+      sess.blockhashNotFound = true;
+      stopAutoSim();
+    }
   }
   renderSignTransactionBody(sess.lastSim, false);
   applyApproveFromSimulation(sess.lastSim);
@@ -204,6 +226,8 @@ export async function runSimulation(): Promise<void> {
 
 export function resetSignTxSession(): void {
   stopAutoSim();
+  setFailDetailSheetOnClosed(null);
+  dismissFailDetailSheet();
   disposeSignTxBody();
   resetBlockhashProbeSession();
   sess.signTxBodyReady = false;
@@ -212,11 +236,15 @@ export function resetSignTxSession(): void {
   sess.txDetailsReady = false;
   sess.lastDeltaFingerprint = "";
   sess.lastDeltaPaintFingerprint = "";
+  sess.blockhashNotFound = false;
 }
 
 export function startSignTxAutoSim(): void {
+  setFailDetailSheetOnClosed(() => {
+    void runSimulation("auto");
+  });
   startAutoSim(
-    () => void runSimulation(),
+    () => void runSimulation("auto"),
     () =>
       !sess.requestId ||
       !sess.pending ||
@@ -224,6 +252,8 @@ export function startSignTxAutoSim(): void {
       sess.simulating ||
       retrySimDisabled() ||
       isSendStatusLocked() ||
-      sess.requestEnded,
+      sess.requestEnded ||
+      isFailDetailSheetOpen() ||
+      sess.blockhashNotFound,
   );
 }

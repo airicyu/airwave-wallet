@@ -71,6 +71,13 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 - 解鎖後不要重載擴充，因此 `17` 不驗「重開擴充後仍在」。
 - 跑 `12`／`13` 時，Send 表單在收款欄下方會多出這條 resolved line；貼上有效地址就會看到 pill。送出路徑會先走 `confirmForSubmit`。
 
+## Scenario 20–21（簽名失敗 sheet 與 BlockhashNotFound，0.63.0）
+
+- 失敗的 sign simulation 在 expected-changes 卡上顯示 **Failure details** 按鈕（`.delta-fail-open`），不再用 inline `<details>`。按下去會開蓋住 sign shell 的 sheet（`.sim-fail-veil`），標題 **Failure details**，log 是打開當下的 snapshot；× 的 aria-label 是 **Close failure details**。語言請用 English。
+- Sheet 開著時 3 秒 auto-sim 不重畫卡面、也不改 sheet 文字；關閉後會跑一次 auto-sim。`#sign-tx-fail`（自轉 10 SOL）用來觸發一般模擬失敗（帳戶約 2 SOL 即可）。
+- `err` 為 `BlockhashNotFound` 後，該筆核准的 3 秒 refresh 停下；**Retry** / Apply CU 仍可 simulate。Cluster-mismatch 探針與 Approve 鎖定規則不變。觸發用 `#sign-tx-cluster-mismatch` + `otherRpc` mock（與 `06` 相同），不要為了這則改 test-web。
+- Wallet-send 狀態失敗 disclosure 仍是 inline，不在這兩則範圍。不要點危險樣本。
+
 ## Scenario 07（v1）
 
 - 需要能接受 v1 交易的本機 validator：Solana CLI / Agave **4.2+**（`enable_tx_v1`；本機已用 4.3.x 驗證過）。
@@ -80,7 +87,7 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 
 ## Scenario 格式
 
-行為劇本是 `scenarios/` 的短步驟（`01`–`19`；`04` 與 `19` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。`15`–`18` 覆蓋 0.62.0 的收款列與地址簿：公開 Send 對地址／部分字串／`.sol` 的即時列、本機 validator 上無法解析的 `.sns`、地址與 `.sns` 名片，以及 private Send 同一列。`19` 是成功解析路徑，blocked：`sns.resolve` 走目前叢集 RPC，本機 `8899` 沒有 SNS 紀錄，`:8787` mock 也不在這條路上。
+行為劇本是 `scenarios/` 的短步驟（`01`–`21`；`04` 與 `19` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。`15`–`18` 覆蓋 0.62.0 的收款列與地址簿：公開 Send 對地址／部分字串／`.sol` 的即時列、本機 validator 上無法解析的 `.sns`、地址與 `.sns` 名片，以及 private Send 同一列。`19` 是成功解析路徑，blocked：`sns.resolve` 走目前叢集 RPC，本機 `8899` 沒有 SNS 紀錄，`:8787` mock 也不在這條路上。 `20`–`21` 覆蓋 0.63.0：失敗詳情 sheet（暫停／恢復 auto-sim）以及 `BlockhashNotFound` 停掉 3 秒 refresh（Retry 仍可 simulate；cluster-mismatch 規則不變）。
 
 ## 視覺檢查
 

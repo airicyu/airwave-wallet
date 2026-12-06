@@ -239,3 +239,77 @@
   word-break: break-all;
   color: var(--text-dim);
 }
+
+.delta-fail-open {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.delta-fail-open::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 4px;
+}
+
+.delta-fail-open:hover {
+  color: var(--text);
+}
+
+.sim-fail-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+  animation: sim-fail-veil-in 0.15s ease-out;
+}
+
+.sim-fail-veil > .ai-sheet {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+@keyframes sim-fail-veil-in {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-fail-veil {
+    animation: none;
+  }
+}
+
+.sim-fail-log {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-muted);
+}
+
+.send-status-mode .sim-fail-veil {
+  display: none !important;
+}

@@ -1,7 +1,10 @@
 /**
  * Wallet-send confirming, failed, and confirmed status cards inside the sign body.
  * Does not resolve pending or run simulation.
+ *
+ * Showing this card dismisses the failure-log sheet. That sheet covers the sign shell and pauses auto-sim.
  */
+import { dismissFailDetailSheet } from "../fail-detail-sheet";
 import { disposeSignTxBody, stopAutoSim } from "../sign-tx-body";
 import { SEND_STATUS_AURORA_SVG } from "../../shared/marks";
 import { shortSignature } from "../format";
@@ -60,6 +63,7 @@ export function resetSendStatusUiForNewReview(): void {
 }
 
 function ensureSendStatusCard(): HTMLElement {
+  dismissFailDetailSheet();
   let card = sess.signBody.querySelector<HTMLElement>(".send-status-card");
   if (card) return card;
   disposeSignTxBody();

@@ -132,3 +132,16 @@ shots:
       - The target field label is Address
       - The placeholder is Address or name.sns
       - There is no separate .sns name label on this screen
+
+  - id: approve-fail-detail-sheet
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: approve
+    trigger: test-web #sign-tx-fail (expected simulation failure)
+    look:
+      - Expected-changes card shows a Failure details button, not an inline details disclosure
+      - Opening it covers the sign shell with title Failure details
+      - The log fills the sheet under the title
+      - Close control aria-label is Close failure details
+      - Do not Approve before the check

@@ -400,6 +400,11 @@ export const approvalMessages = {
     "zh-Hans": "失败详情",
     "en": "Failure details",
   },
+  "sim.closeFailDetails": {
+    "zh-Hant": "關閉失敗詳情",
+    "zh-Hans": "关闭失败详情",
+    "en": "Close failure details",
+  },
   "ix.unresolved": {
     "zh-Hant": "未解析",
     "zh-Hans": "未解析",

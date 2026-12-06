@@ -70,6 +70,7 @@ export type ShellSession = {
   txDetailsReady: boolean;
   lastDeltaFingerprint: string;
   lastDeltaPaintFingerprint: string;
+  blockhashNotFound: boolean;
   pendingOriginFull: string;
   sendStatusPhase: SendStatusPhase;
   confirmedTimer: ReturnType<typeof setTimeout> | null;
@@ -150,6 +151,7 @@ export const sess: ShellSession = {
   txDetailsReady: false,
   lastDeltaFingerprint: "",
   lastDeltaPaintFingerprint: "",
+  blockhashNotFound: false,
   pendingOriginFull: "",
   sendStatusPhase: "idle",
   confirmedTimer: null,
@@ -224,6 +226,7 @@ export function resetShellSessionState(): void {
   sess.txDetailsReady = false;
   sess.lastDeltaFingerprint = "";
   sess.lastDeltaPaintFingerprint = "";
+  sess.blockhashNotFound = false;
   sess.onRunSimulation = null;
   sess.onApplyApproveFromSimulation = null;
   sess.onRestoreWalletSendReview = null;

@@ -71,7 +71,7 @@ Open `refs/{shell}/en/{id}.png` beside the live frame and check that shot's `loo
 
 ## Known limits
 
-- Scenarios 01–19 assert behavior, on-screen state, and logs. `04` and `19` are blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval. `15`–`18` cover 0.62.0 public/private Send recipient resolution and address-book `.sns` targets on the local Devnet validator; `19` (successful `.sns` resolve) stays blocked because `sns.resolve` uses the selected cluster RPC.
+- Scenarios 01–21 assert behavior, on-screen state, and logs. `04` and `19` are blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval. `15`–`18` cover 0.62.0 public/private Send recipient resolution and address-book `.sns` targets on the local Devnet validator; `19` (successful `.sns` resolve) stays blocked because `sns.resolve` uses the selected cluster RPC. `20`–`21` cover 0.63.0 sign failure sheet (button opens a shell-covering sheet and pauses auto-sim) and `BlockhashNotFound` stopping the 3-second refresh while Retry still simulates.
 - A real docked Chrome Side panel is hard for ordinary Playwright to drive; agent or manual UI clicks are expected.
 
 ## Dangerous test-web samples
@@ -88,3 +88,7 @@ Scenarios `15`–`18` cover the resolved line under public Send (`#send-recipien
 
 `sns.resolve` uses the selected cluster RPC, not the `:8787` mock. With Devnet `http://127.0.0.1:8899`, a finished `.sns` name does not resolve (`16`). Do not change cluster or RPC to force a live resolve during the standard run; `19` stays blocked. After unlock, do not reload the extension, so `17` does not test persistence across a restart. Delete any e2e address-book cards at the end of `17`.
 
+
+## Sign failure sheet (0.63.0)
+
+Scenarios `20`–`21` cover the expected-changes **Failure details** button and sheet, auto-sim pause while the sheet is open, and stopping the 3-second refresh after `BlockhashNotFound`. Language English: title **Failure details**, close aria-label **Close failure details**. Use `#sign-tx-fail` for a normal sim fail and `#sign-tx-cluster-mismatch` with `otherRpc=http://127.0.0.1:8787` for BlockhashNotFound. Do not add a test-web control for this version. Wallet-send inline failure disclosure is out of scope.

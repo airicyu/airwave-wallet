@@ -2,6 +2,7 @@
  * Paints expected-delta rows and the fingerprints that decide when to repaint.
  * Does not mount the sign shell, run simulation, or update the fee total.
  */
+import { openFailDetailSheet } from "./fail-detail-sheet";
 import { copyPublicKeyWithFeedback, COPY_ICON_SVG } from "../shared/marks";
 import { NATIVE_SOL_ICON_URL, WRAPPED_SOL_MINT } from "../shared/home";
 import type { SimulatePendingTxResult, SimulateTxDelta, SimulateTxDeltaDisplay } from "../shared/tx";
@@ -215,44 +216,17 @@ export function paintDeltaInner(
       reason.textContent = sim.reason;
       inner.append(reason);
     }
-    const details = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.style.display = "list-item";
-    const summaryRow = document.createElement("span");
-    summaryRow.style.display = "inline-flex";
-    summaryRow.style.alignItems = "center";
-    summaryRow.style.gap = "8px";
-    summaryRow.style.width = "calc(100% - 1.25em)";
-    summaryRow.style.verticalAlign = "middle";
-    const summaryLabel = document.createElement("span");
-    summaryLabel.style.flex = "1";
-    summaryLabel.textContent = t(locale, "sim.failDetails");
     const errPart = sim.err != null ? JSON.stringify(sim.err, null, 2) : "";
     const logsPart = sim.logs?.join("\n") ?? "";
     const failText = [errPart, logsPart].filter(Boolean).join("\n\n");
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "icon-btn ghost-inline delta-mint-copy";
-    const copyLabel = t(locale, "common.copy");
-    copyBtn.title = copyLabel;
-    copyBtn.setAttribute("aria-label", copyLabel);
-    copyBtn.innerHTML = COPY_ICON_SVG;
-    copyBtn.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      void copyPublicKeyWithFeedback(copyBtn, failText, locale);
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "delta-fail-open";
+    openBtn.textContent = t(locale, "sim.failDetails");
+    openBtn.addEventListener("click", () => {
+      openFailDetailSheet(inner, failText, locale);
     });
-    summary.append(summaryRow);
-    summaryRow.append(summaryLabel, copyBtn);
-    const pre = document.createElement("pre");
-    pre.style.fontSize = "0.72rem";
-    pre.style.maxHeight = "320px";
-    pre.style.overflow = "auto";
-    pre.style.whiteSpace = "pre-wrap";
-    pre.style.wordBreak = "break-word";
-    pre.textContent = failText;
-    details.append(summary, pre);
-    inner.append(details);
+    inner.append(openBtn);
     const muted = document.createElement("p");
     muted.className = "muted-center";
     muted.textContent = t(locale, "approval.cannotEstimateDelta");

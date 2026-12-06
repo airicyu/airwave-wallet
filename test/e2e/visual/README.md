@@ -17,3 +17,5 @@ If a `look` line is missing or wrong, say which shot and shell, and whether chan
 Build `wallet/dist`, load it, start mock and test-web, and `bun run e2e-prep -- <address>` when the shot's `prep` is `e2e-prep`. Save the new PNG over `refs/{shell}/en/{id}.png` and update `manifest.json` (`walletVersion`, `branch`, `git`, `recordedAt`).
 
 The 0.62.0 shots `send-recipient-unresolved`, `send-recipient-address-pill`, and `address-cards-add` are in the matrix only. They have no `refs/` PNGs yet, and `manifest.json` still records the older recapture. Check the live UI against those `look` lines; do not invent goldens until the maintainer asks to record them.
+
+The 0.63.0 shot `approve-fail-detail-sheet` is in the matrix only. It has no `refs/` PNG yet. Check the live UI against those `look` lines; do not invent a golden until the maintainer asks to record it.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.63.0 — 2026-12-06
+
+### Sign failure sheet
+
+A failed simulation on the sign-approval expected-changes card opens a full-screen sheet instead of an inline disclosure. The sheet keeps the error and logs from the moment it was opened. Auto-sim pauses while it is open and runs once when it closes. The log fills the sheet under the title.
+
+### Expired blockhash
+
+When simulation fails with `BlockhashNotFound`, the 3-second auto-sim stops for that approval. Manual retry and Apply CU still simulate. The cluster-mismatch check and its Approve lock are unchanged.
+
+---
+
 ## 0.62.0 — 2026-12-01
 
 ### SNS recipient
