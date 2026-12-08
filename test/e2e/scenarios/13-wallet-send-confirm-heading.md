@@ -4,7 +4,7 @@ Same shell, prep, and English locale as `12`. Turn **Wallet-driven transaction a
 
 Recipient: a throwaway pubkey, as in `12`. Amount `0.1` SOL.
 
-1. Open SOL **Send**, fill amount and recipient, press dock **Confirm** (`#dock-primary`).
+1. Open SOL **Send**, paste the recipient in `#send-recipient`, and replace the prefilled amount in the amount card (`.batch-send-card .batch-card-amount input`, aria-label **Amount**; 0.64.0 prefills all spendable SOL) with `0.1`. Press dock **Confirm** (`#dock-primary`).
 2. The existing sign/approval UI is shown (`#screen-send-approval`). The page title is **Confirm send** (not **Sign transaction**). The Site row is still visible, with label **Site** and origin **Airwave** (`#sign-origin`). The footer (`#sign-dock`) still has **Reject** (`#sign-reject`) and **Approve** (`#sign-approve`). There is no Back + Confirm chrome in this footer.
 3. Press **Reject**.
 

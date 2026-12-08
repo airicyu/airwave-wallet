@@ -145,3 +145,51 @@ shots:
       - The log fills the sheet under the title
       - Close control aria-label is Close failure details
       - Do not Approve before the check
+
+  - id: tokens-tab-batch-actions
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: home-token
+    look:
+      - Tokens tab is selected
+      - A centered row above the token list has two 80x72 squares, Send then Shield
+      - Each square has its accent icon above the label and does not stretch across the row
+      - Recycle and refresh stay icon buttons in the tab header
+
+  - id: batch-send-pick
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: batch-send-pick
+    trigger: Tokens tab Send
+    look:
+      - Header title is Choose tokens
+      - Select all checkbox sits above the list, aligned with the row checkboxes
+      - Each row is the home token card with a checkbox in front of the trust shield
+      - Dock Next is disabled when nothing is selected
+
+  - id: batch-send-amount
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: batch-send
+    trigger: pick one or more tokens, Next
+    look:
+      - The Recipient block is above the amount cards
+      - Each card shows trust shield, token icon, token name, and spendable balance with symbol on the right
+      - The amount line has the amount input, 50%, and Max
+      - The slider row shows the share as N% on the right
+
+  - id: batch-send-confirm
+    shells: [sidepanel]
+    prep: none
+    settings: { cluster: Devnet }
+    enter: batch-send-confirm
+    trigger: batch amount Confirm for a plan that needs more than one transaction (8+ SPL legs to a fresh recipient)
+    look:
+      - Header title is Confirm send
+      - The resolved recipient line is at the top, not editable
+      - Legs are home-style rows grouped by transaction
+      - The dock has Reject and Confirm
+      - Do not Confirm before the check

@@ -67,11 +67,11 @@ Local `solana-test-validator` finalizes in about 150ms after Alpenglow. The wall
 
 When the user asks to verify UI, follow [`test/e2e/visual/README.md`](../../../test/e2e/visual/README.md). The shot list is only [`test/e2e/visual/matrix.yaml`](../../../test/e2e/visual/matrix.yaml).
 
-Open `refs/{shell}/en/{id}.png` beside the live frame and check that shot's `look` lines. Ignore window height, chrome around the panel, address text, and the exact SOL digits. A `look` miss is a report to the maintainer, with the shot id and shell. Do not replace a ref until they confirm.
+Open `refs/{shell}/en/{id}.png` beside the live frame and check that shot's `look` lines. Ignore window height, chrome around the panel, address text, and the exact SOL digits. When the release deliberately changed the UI that the shot covers, retake and overwrite that ref in the same e2e pass, update `manifest.json`, and sync the goldens to MacBook5; still report the shot id, shell, and what changed. Only when the difference is unexplained, or looks like a regression, leave the ref alone and report it to the maintainer. Do not invent goldens for shots never exercised or whose UI is undefined.
 
 ## Known limits
 
-- Scenarios 01–21 assert behavior, on-screen state, and logs. `04` and `19` are blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval. `15`–`18` cover 0.62.0 public/private Send recipient resolution and address-book `.sns` targets on the local Devnet validator; `19` (successful `.sns` resolve) stays blocked because `sns.resolve` uses the selected cluster RPC. `20`–`21` cover 0.63.0 sign failure sheet (button opens a shell-covering sheet and pauses auto-sim) and `BlockhashNotFound` stopping the 3-second refresh while Retry still simulates.
+- Scenarios 01–26 assert behavior, on-screen state, and logs. `04` and `19` are blocked. `11`–`14` cover 0.61.0 wallet-driven auto-approval. `15`–`18` cover 0.62.0 public/private Send recipient resolution and address-book `.sns` targets on the local Devnet validator; `19` (successful `.sns` resolve) stays blocked because `sns.resolve` uses the selected cluster RPC. `20`–`21` cover 0.63.0 sign failure sheet (button opens a shell-covering sheet and pauses auto-sim) and `BlockhashNotFound` stopping the 3-second refresh while Retry still simulates.
 - A real docked Chrome Side panel is hard for ordinary Playwright to drive; agent or manual UI clicks are expected.
 
 ## Dangerous test-web samples
@@ -92,3 +92,11 @@ Scenarios `15`–`18` cover the resolved line under public Send (`#send-recipien
 ## Sign failure sheet (0.63.0)
 
 Scenarios `20`–`21` cover the expected-changes **Failure details** button and sheet, auto-sim pause while the sheet is open, and stopping the 3-second refresh after `BlockhashNotFound`. Language English: title **Failure details**, close aria-label **Close failure details**. Use `#sign-tx-fail` for a normal sim fail and `#sign-tx-cluster-mismatch` with `otherRpc=http://127.0.0.1:8787` for BlockhashNotFound. Do not add a test-web control for this version. Wallet-send inline failure disclosure is out of scope.
+
+## Batch send and shared amount card (0.64.0)
+
+Scenarios `22`–`26` cover the Tokens-tab **Send** / **Shield** 80×72 squares, the batch pick (`#screen-batch-send-pick`, **Select all** tri-state), the batch amount screen (`#screen-batch-send`, recipient `#batch-recipient` above one `.batch-send-card` per token, 50% / **Max** / slider with 1% steps, empty amount prefilled to all spendable), one positive leg through existing public Send, several legs in one transaction, and a multi-transaction plan with the confirm screen (`#screen-batch-send-confirm`, **Reject** `#dock-secondary` + **Confirm**) then one approval per transaction. English **Max** is the label the roadmap calls All.
+
+0.64.0 removed `#send-amount`, `#send-half`, `#send-max`, and `#send-balance` from token-detail Send; `12`, `13`, and `15` now point at the amount-card input. The prefilled all-spendable amount must be replaced with the scenario amount before sending.
+
+`25` and `26` need SPL tokens on the local validator (8 distinct SPL for the multi-transaction split). They were minted for Imported 1 on 2026-12-08 (list `/workspace/e2e-064/spl-mints.txt`). Do not reset the ledger; top up SOL only with `bun run e2e-prep -- <address> --no-reset`. Always pass `--url http://127.0.0.1:8899` to `spl-token`.

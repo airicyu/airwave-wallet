@@ -78,6 +78,16 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 - `err` 為 `BlockhashNotFound` 後，該筆核准的 3 秒 refresh 停下；**Retry** / Apply CU 仍可 simulate。Cluster-mismatch 探針與 Approve 鎖定規則不變。觸發用 `#sign-tx-cluster-mismatch` + `otherRpc` mock（與 `06` 相同），不要為了這則改 test-web。
 - Wallet-send 狀態失敗 disclosure 仍是 inline，不在這兩則範圍。不要點危險樣本。
 
+## Scenario 22–26（Tokens-tab 批次送出與共用金額卡，0.64.0）
+
+- Tokens 分頁在代幣列表上方多了置中的 **Send** 與 **Shield** 兩個 80×72 方塊（`.privacy-actions .token-detail-action`）。Send 開 `#screen-batch-send-pick`（標題 **Choose tokens**），有 **Select all** 三態勾選（空、橫線、勾）；橫線按下去全選，勾選狀態按下去清空。**Next** 沒選時停用。Shield 開與 Private balances Shield 相同的 `shield-pick`。
+- 金額畫面 `#screen-batch-send`（標題 **Send**）：收款欄 `#batch-recipient` 在最上面，下面每個選取的代幣一張金額卡 `.batch-send-card`（依列表順序）。卡片有金額輸入（aria-label **Amount**）、**50%**、**Max**（英文；roadmap 寫 All）、滑桿（1% 一格）與右側百分比。空的金額會預填該卡全部可花餘額；SOL 的可花餘額是餘額減一次手續費保留（5,000 + 優先費 5,000 = 0.00001 SOL）。
+- 0.64.0 移除了 token-detail Send 的 `#send-amount`、`#send-half`、`#send-max`、`#send-balance`；token-detail Send、Private Send、Shield 都改用同一張金額卡，收款欄移到卡片上方。`12`／`13`／`15` 已改指向卡片輸入；預填的全部可花餘額要改成 `0.1` 再送。
+- 批次金額畫面的 Confirm 只看收款是否解析出地址就啟用；金額全是 0 或空時按下去會留在畫面並顯示 **Invalid amount or token data**。
+- 只有一個正數金額：走既有 `wallet.beginSend`（`24`）。多個代幣塞得進一筆交易：`wallet.beginBatchSend` 回 `single`，沒有確認畫面（`25`）。需要多筆交易：先出現 `#screen-batch-send-confirm`（標題 **Confirm send**，dock 有 **Reject** `#dock-secondary` 與 **Confirm**），Confirm 後一筆一筆走既有 approval（`26`）。
+- 多筆交易門檻（收款方沒有該代幣帳戶，所以每腿含建立 destination ATA）：7 個不同 SPL 約 1157 bytes，8 個約 1282 bytes，上限 1232。所以 `26` 需要 SOL 之外至少 8 個 SPL。box 本機 validator 已在 2026-12-08 為 Imported 1 鑄了 8 個 SPL（各 100），清單在 `/workspace/e2e-064/spl-mints.txt`。**不要 reset 帳本**，否則這些代幣會消失；補 SOL 只用 `bun run e2e-prep -- <地址> --no-reset`。鑄幣時一定加 `--url http://127.0.0.1:8899`（box 的 `solana config` 預設是公開 mainnet）。
+- Private Send 的 **This address is not registered** 移到 resolved line 正下方（`p.error.resolved-note`），`18` 已更新。
+
 ## Scenario 07（v1）
 
 - 需要能接受 v1 交易的本機 validator：Solana CLI / Agave **4.2+**（`enable_tx_v1`；本機已用 4.3.x 驗證過）。
@@ -87,7 +97,7 @@ Mock 的 `getLatestBlockhash` 固定回 `11111111111111111111111111111111`（合
 
 ## Scenario 格式
 
-行為劇本是 `scenarios/` 的短步驟（`01`–`21`；`04` 與 `19` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。`15`–`18` 覆蓋 0.62.0 的收款列與地址簿：公開 Send 對地址／部分字串／`.sol` 的即時列、本機 validator 上無法解析的 `.sns`、地址與 `.sns` 名片，以及 private Send 同一列。`19` 是成功解析路徑，blocked：`sns.resolve` 走目前叢集 RPC，本機 `8899` 沒有 SNS 紀錄，`:8787` mock 也不在這條路上。 `20`–`21` 覆蓋 0.63.0：失敗詳情 sheet（暫停／恢復 auto-sim）以及 `BlockhashNotFound` 停掉 3 秒 refresh（Retry 仍可 simulate；cluster-mismatch 規則不變）。
+行為劇本是 `scenarios/` 的短步驟（`01`–`26`；`04` 與 `19` 目前 blocked），判定只看該檔的 **Pass** 段。一律在 Side panel 跑，不要為 popup 再複製一篇。`11`–`14` 覆蓋 0.61.0 錢包發起交易的自動確認（設定列、Send 自動確認、關閉時的 Confirm send 標題，以及網站簽名請求仍走原審批畫面）。`15`–`18` 覆蓋 0.62.0 的收款列與地址簿：公開 Send 對地址／部分字串／`.sol` 的即時列、本機 validator 上無法解析的 `.sns`、地址與 `.sns` 名片，以及 private Send 同一列。`19` 是成功解析路徑，blocked：`sns.resolve` 走目前叢集 RPC，本機 `8899` 沒有 SNS 紀錄，`:8787` mock 也不在這條路上。 `20`–`21` 覆蓋 0.63.0：失敗詳情 sheet（暫停／恢復 auto-sim）以及 `BlockhashNotFound` 停掉 3 秒 refresh（Retry 仍可 simulate；cluster-mismatch 規則不變）。 `22`–`26` 覆蓋 0.64.0：Tokens 分頁 Send／Shield 方塊與批次挑選、共用金額卡與收款在卡片上方、單腿與單筆交易批次、多筆交易的確認畫面與逐筆 approval。
 
 ## 視覺檢查
 

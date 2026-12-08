@@ -1,12 +1,12 @@
 {
-  "walletVersion": "0.58.0",
-  "branch": "v0.59.0",
-  "git": "c18754f",
+  "walletVersion": "0.64.0",
+  "branch": "main",
+  "git": "6867fbc",
   "locale": "en",
   "shells": [
     "sidepanel",
     "popup"
   ],
-  "recordedAt": "2026-11-13T06:47:33Z",
-  "notes": "Recapture of 0.59.0 UI at c18754f; extension version string is still 0.58.0. Popup goldens remain default toolbar size 422×600. home-activities popup and sidepanel were not recaptured (Activity always hits https://api.helius.xyz; old 0.56.0 refs retained). Recaptured: home-assets and settings-hub (popup + sidepanel), plus sidepanel approve-sign, approve-v1-fee, approve-cluster-mismatch, approve-offchain-message, approve-sign-in-short, and approve-sign-in-full. Checks follow matrix.yaml look lines."
+  "recordedAt": "2026-12-08T15:38:19Z",
+  "notes": "0.64.0 recapture at 6867fbc. Retook home-assets (popup 422×600 and sidepanel 360×1024) for the centered Tokens Send/Shield row, plus new sidepanel shots tokens-tab-batch-actions, batch-send-pick (Next disabled, nothing selected), batch-send-amount (SOL card, Recipient above, 50%/Max/slider), batch-send-confirm (SOL+8 SPL, two tx groups, Reject not Confirm), and approve-fail-detail-sheet (Failure details sheet). Left unchanged: home-activities (popup+sidepanel), settings-hub (popup+sidepanel), and sidepanel approve-sign, approve-v1-fee, approve-cluster-mismatch, approve-offchain-message, approve-sign-in-short, approve-sign-in-full. Matrix-only shots still without PNGs: send-recipient-unresolved, send-recipient-address-pill, address-cards-add."
 }
