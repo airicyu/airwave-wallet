@@ -23,7 +23,7 @@ import { getPending, unbindPopoutByRequest } from "../pending";
 import { getTxAiAssessState, discardTxAi } from "../tx-ai/runtime";
 import { readAccounts, readSettings } from "../storage";
 import { respond } from "../messaging";
-import { broadcastWalletSendSettled, walletSendNotify } from "../send";
+import { broadcastWalletSendSettled, getWalletSendState, walletSendNotify } from "../send";
 import {
   finishSignAndSendRejected,
   finishSignAndSendWindowClosed,
@@ -126,12 +126,13 @@ export async function handleUiCommand(req: ExtensionRequest): Promise<ExtensionR
 
     if (p.kind === "walletSend") {
       if (!approved) {
+        const broadcast = Boolean(getWalletSendState(requestId).broadcastSig);
         finishWalletSendUserAbort(requestId, broadcastWalletSendSettled);
         return respond({
           kind: "airwave-ext-res",
           requestId: req.requestId,
           ok: true,
-          result: { done: true },
+          result: { done: true, broadcast },
         });
       }
       if (!session.isUnlocked()) {
@@ -218,7 +219,14 @@ export async function handleUiCommand(req: ExtensionRequest): Promise<ExtensionR
       } else if (p.kind === "signAndSendTransaction") {
         await finishSignAndSendWindowClosed(requestId);
       } else if (p.kind === "walletSend") {
+        const broadcast = Boolean(getWalletSendState(requestId).broadcastSig);
         finishWalletSendUserAbort(requestId, broadcastWalletSendSettled);
+        return respond({
+          kind: "airwave-ext-res",
+          requestId: req.requestId,
+          ok: true,
+          result: { done: true, broadcast },
+        });
       } else if (p.kind === "connect") {
         unbindPopoutByRequest(requestId);
         await finishConnect(requestId, p.tabId, p.origin, false);

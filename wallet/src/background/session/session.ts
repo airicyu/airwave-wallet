@@ -14,6 +14,7 @@ import { isSigningOrWatch } from "../../shared/accounts";
 import { accountKind, SESSION_UNLOCKED } from "../../shared/protocol";
 import { readAccounts, readVaultBlob } from "../storage";
 import { clearPrivacyKeys } from "../privacy/keys";
+import { clearBatchSends } from "../send/batch-send-stash";
 
 export class AccountKeyMismatchError extends Error {
   readonly code = "ACCOUNT_KEY_MISMATCH" as const;
@@ -69,6 +70,7 @@ function clearUnlockedMemory(): void {
   vaultSaltB64 = null;
   accountsById.clear();
   clearPrivacyKeys();
+  clearBatchSends();
 }
 
 export async function loadSecrets(secrets: VaultSecrets): Promise<void> {

@@ -9,7 +9,8 @@ import { apiErrorMessage } from "../../shared/i18n";
 import { usePopupContext } from "../state/PopupContext";
 import { useT } from "../state/useT";
 import { useRegisterDock } from "../state/dock";
-import { halfSendAmount, maxSendAmount } from "../send/send-logic";
+import { amountForShare, batchSpendableRaw } from "../send/batch-send-logic";
+import { SendAmountCard } from "../send/SendAmountCard";
 import { homeTokenRowForSendBalance } from "../../shared/send";
 import { syncWalletSendAbortId } from "../approval/ApprovalHost";
 import { RegisterWait } from "./RegisterWait";
@@ -20,7 +21,20 @@ import { markShieldApproval, readShieldAmount, readShieldBack, writeShieldAmount
 export function ShieldForm(): JSX.Element {
   const { detailTokenId, homeTokenRows, wallet, setActiveWalletSendRequestId, navigateTo, setTitleOverride, setBackOverride, showToast } = usePopupContext();
   const { t, locale } = useT();
-  const [amount, setAmount] = useState(readShieldAmount);
+  const mint = detailTokenId ?? "";
+  const publicId = mint === SOL_MINT ? NATIVE_SOL_ID : mint;
+  const rawRow = homeTokenRows.find((candidate) => candidate.id === publicId);
+  const active = wallet?.accounts.find((account) => account.id === wallet.activeAccountId);
+  const row = rawRow && active && wallet ? homeTokenRowForSendBalance(rawRow, active) : rawRow;
+  const spendable = row && wallet ? batchSpendableRaw(row, wallet) : 0n;
+  const [amount, setAmount] = useState(() => {
+    const stored = readShieldAmount();
+    if (stored.trim() !== "" || !row) return stored;
+    const next = amountForShare(spendable, 100, row);
+    writeShieldAmount(next);
+    return next;
+  });
+  const seeded = useRef(readShieldAmount().trim() !== "" || row != null);
   const [registered, setRegistered] = useState<boolean | null>(null);
   const [canPayFee, setCanPayFee] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,12 +42,6 @@ export function ShieldForm(): JSX.Element {
   const [formError, setFormError] = useState("");
   const [building, setBuilding] = useState(false);
   const buildingRef = useRef(false);
-
-  const mint = detailTokenId ?? "";
-  const publicId = mint === SOL_MINT ? NATIVE_SOL_ID : mint;
-  const rawRow = homeTokenRows.find((row) => row.id === publicId);
-  const active = wallet?.accounts.find((account) => account.id === wallet.activeAccountId);
-  const row = rawRow && active && wallet ? homeTokenRowForSendBalance(rawRow, active) : rawRow;
 
   useEffect(() => {
     if (row) setTitleOverride(`${t("privacy.shield")} ${row.symbol}`);
@@ -56,6 +64,14 @@ export function ShieldForm(): JSX.Element {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (seeded.current || !row || !wallet) return;
+    seeded.current = true;
+    const next = amountForShare(batchSpendableRaw(row, wallet), 100, row);
+    setAmount(next);
+    writeShieldAmount(next);
+  }, [row, wallet]);
 
   const onPrimary = useCallback(async () => {
     if (!wallet || !mint || !amount.trim() || buildingRef.current) return;
@@ -125,64 +141,16 @@ export function ShieldForm(): JSX.Element {
     );
   }
 
-  const balance = row ? `${row.uiAmountLabel} ${row.symbol}` : "—";
+  const writeAmount = (next: string) => {
+    setAmount(next);
+    writeShieldAmount(next);
+  };
   return (
     <div className="token-send-form">
-      <div className="token-send-info">
-        <p className="token-send-balance">
-          <span className="token-send-balance-label">{t("send.balance")}</span>
-          <span className="token-send-balance-value">{balance}</span>
-        </p>
-      </div>
-      <hr className="token-send-rule" />
-      <div className="token-send-fields">
-        <div className="token-send-row">
-          <label className="token-send-qty-label" htmlFor="shield-amount">{t("send.amount")}</label>
-          <input
-            id="shield-amount"
-            className="token-send-input"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            value={amount}
-            onChange={(event) => {
-              setAmount(event.target.value);
-              writeShieldAmount(event.target.value);
-            }}
-          />
-          <button
-            type="button"
-            className="send-max-btn"
-            disabled={!row}
-            onClick={() => {
-              if (!row) return;
-              const next = halfSendAmount(row);
-              if (next != null) {
-                setAmount(next);
-                writeShieldAmount(next);
-              }
-            }}
-          >
-            50%
-          </button>
-          <button
-            type="button"
-            className="send-max-btn"
-            disabled={!row || !wallet}
-            onClick={() => {
-              if (!row || !wallet) return;
-              const next = maxSendAmount(row, wallet);
-              if (next != null) {
-                setAmount(next);
-                writeShieldAmount(next);
-              }
-            }}
-          >
-            {t("send.max")}
-          </button>
-        </div>
-        {formError ? <p className="form-error">{formError}</p> : null}
-      </div>
+      {row && rawRow ? (
+        <SendAmountCard row={rawRow} slice={row} spendable={spendable} amount={amount} onAmount={writeAmount} />
+      ) : null}
+      {formError ? <p className="form-error">{formError}</p> : null}
     </div>
   );
 }

@@ -81,6 +81,7 @@ This directory is the version contract for **airwave-wallet**. An agent with no 
 | [0.61.0](./0.61.0/INDEX.md) | shipped | Wallet-driven auto-approval defaults on for one-transaction Send, Shield, Unshield, private Send, Register, and small Merge; off shows approval with an action heading. Also bumps the Solana Kit 8.6 set and the Vite 8 toolchain, and fixes the popout account chip row |
 | [0.62.0](./0.62.0/INDEX.md) | shipped | Public and private Send accept a `.sns` name. The address book can store an address or a `.sns` target. The resolved address stays visible |
 | [0.63.0](./0.63.0/INDEX.md) | shipped | Sign-approval failure details open a sheet and pause auto-sim. `BlockhashNotFound` stops the 3-second refresh. The cluster-mismatch probe is unchanged |
+| [0.64.0](./0.64.0/INDEX.md) | shipped | Tokens-tab batch send: pick with select-all, per-token amounts with a slider, one transaction through public Send approval, more than one through a confirm screen then one approval at a time. Token-detail Send and Private Send use the same amount card. Those entry buttons, plus Shield, Unshield, and Merge, are equal 80×72 squares |
 
 **Version numbers:** a **patch** on `x.y.z` (for example **0.3.1**) is only a bugfix for that minor. It does not schedule a new feature. A new feature is the next **minor** (0.3.0 → 0.4.0 → 0.5.0).
 

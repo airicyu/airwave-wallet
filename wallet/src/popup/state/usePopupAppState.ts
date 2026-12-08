@@ -32,6 +32,8 @@ import {
   hydrateLastNormalWindowId,
 } from "../shell/shell-bridge";
 import { shouldShowRpcGuide } from "../lib/rpc-guide";
+import { batchRequestBroadcast, clearBatchSendPopup, heldBatchId, noteBatchBroadcast } from "../send/batch-send-session";
+import { batchAddressPickLive, clearBatchDraft } from "../send/batch-send-draft";
 import type { State, View } from "../types";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -142,6 +144,7 @@ export function usePopupAppState() {
     setFocusAccountId,
     setPendingSendFormError,
     setActiveWalletSendRequestId,
+    setHomeAssetsForce,
     bagRef,
     resetCloseEmptyFlow: closeEmpty.resetCloseEmptyFlow,
     clearCloseEmptyDraft: closeEmpty.clearCloseEmptyDraft,
@@ -203,16 +206,38 @@ export function usePopupAppState() {
       setMenuOpen(false);
       setDetailTokenId(null);
       setPendingSendFormError(null);
+      clearBatchSendPopup();
+      const lockedView = bagRef.current.currentView;
+      if (lockedView === "batch-send-confirm") navigateTo("batch-send");
     }
     if (state.activeAccountId !== lastActiveAccountId.current) {
       lastActiveAccountId.current = state.activeAccountId;
+      const batchId = heldBatchId();
+      clearBatchSendPopup();
+      clearBatchDraft();
+      if (batchId) void sendExtensionRequest("wallet.cancelBatchSend", { batchId });
       setHomeTokenRows([]);
       setExpandedTokenRowIds(new Set());
       setDetailTokenId(null);
       setPendingSendFormError(null);
       resetCloseEmptyFlow();
       const view = bagRef.current.currentView;
-      if (view === "token-send" || view === "token-detail" || view === "private-detail" || view === "shield" || view === "shield-pick" || view === "private-send" || view === "unshield" || view === "unshield-pick" || view === "merge" || view === "send-approval") {
+      if (
+        view === "token-send" ||
+        view === "token-detail" ||
+        view === "private-detail" ||
+        view === "shield" ||
+        view === "shield-pick" ||
+        view === "private-send" ||
+        view === "unshield" ||
+        view === "unshield-pick" ||
+        view === "merge" ||
+        view === "send-approval" ||
+        view === "batch-send-pick" ||
+        view === "batch-send" ||
+        view === "batch-send-confirm" ||
+        (view === "send-pick" && batchAddressPickLive())
+      ) {
         navigateTo("home-token");
       }
       if (view.startsWith("close-empty")) {
@@ -245,6 +270,7 @@ export function usePopupAppState() {
       if (!bagRef.current.activeWalletSendRequestId || notice.requestId !== bagRef.current.activeWalletSendRequestId) {
         return;
       }
+      if (notice.ok || notice.error === "BROADCAST_UNCONFIRMED") noteBatchBroadcast(notice.requestId);
       if (notice.ok) {
         consumeShieldApproval();
         consumePrivateSendApproval();

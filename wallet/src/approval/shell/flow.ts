@@ -268,6 +268,14 @@ export async function loadPending(): Promise<void> {
   }
 }
 
+let lastRejectBroadcast = false;
+
+export function takeRejectBroadcast(): boolean {
+  const value = lastRejectBroadcast;
+  lastRejectBroadcast = false;
+  return value;
+}
+
 export async function resolvePending(decision: "approve" | "reject"): Promise<void> {
   if (!sess.requestId || sess.resolving) return;
   if (
@@ -293,6 +301,9 @@ export async function resolvePending(decision: "approve" | "reject"): Promise<vo
     setSignButtons({ reject: true, approve: true });
   }
   const res = await sendExtensionRequest("ui.resolvePending", { requestId: sess.requestId, decision });
+  if (decision === "reject" && Boolean((res.result as { broadcast?: boolean } | undefined)?.broadcast)) {
+    lastRejectBroadcast = true;
+  }
   if (!res.ok) {
     if (res.error?.code === "NOT_FOUND") {
       showGone();

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.64.0 — 2026-12-08
+
+### Tokens-tab batch send
+
+The Tokens tab has a Send button above the list, in the same chrome as the private-balance actions. Confirm on that amount screen, and on token-detail Send, stays disabled until the recipient resolves to an address. A missing recipient does not show an error on the form. It opens a pick of those tokens in list order, with a checkbox in front of each row and a select-all control above the list. Select-all is empty, a dash, or checked. A dash click selects every row. A checked click clears the selection. One positive amount uses the existing public Send, including auto-approval. Two or more that fit in one transaction do the same. A plan that needs more than one transaction shows a confirm screen first, then one approval at a time.
+
+### Amount card
+
+The batch amount screen, token-detail Send, and Private Send share one card. The recipient is above the card. The card shows the token, the spendable balance, the amount, 50%, All, and a slider whose percent is rounded to 1%. A drag stops on each 1%. An empty amount opens at 100% of that screen’s spendable balance. For SOL, spendable is the balance minus one fee reserve. Private Send uses the private balance. Shield uses the same public-send slice.
+
+### Private send note
+
+On Private Send, “this address is not registered” sits on the line under the resolved address.
+
+### Asset action buttons
+
+Send, Shield, Unshield, and Merge on the Tokens tab, the Private balances tab, and both token details are equal 80×72 squares. The icon sits above the label, the row is centered, and every icon uses the accent color. The Tokens tab also has Shield, which opens the same token list as Private balances Shield. The Shield amount screen uses the same amount card as Send, with 50%, All, and the slider. An empty amount opens at all of the spendable balance. SOL still keeps one fee reserve.
+
+---
+
 ## 0.63.0 — 2026-12-06
 
 ### Sign failure sheet

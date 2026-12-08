@@ -56,6 +56,9 @@ export type AirwaveCommand =
   | "wallet.finishMergeBatch"
   | "wallet.cancelMergeBatch"
   | "wallet.beginSend"
+  | "wallet.beginBatchSend"
+  | "wallet.queueBatchSend"
+  | "wallet.cancelBatchSend"
   | "sns.resolve"
   | "addressBook.add"
   | "addressBook.rename"
@@ -167,6 +170,37 @@ export type BeginSendPayload = {
   amountUi: string;
   recipient: string;
 };
+
+export type BeginBatchSendPayload = {
+  legs: { tokenId: string; amountUi: string }[];
+  recipient: string;
+};
+
+export type BatchSendGroupLeg = {
+  tokenId: string;
+  symbol: string;
+  amountUi: string;
+};
+
+export type BeginBatchSendResult =
+  | { kind: "single"; requestId: string }
+  | {
+      kind: "batch";
+      batchId: string;
+      groups: [BatchSendGroupLeg[], BatchSendGroupLeg[], ...BatchSendGroupLeg[][]];
+    };
+
+export type QueueBatchSendPayload = {
+  batchId: string;
+  settledRequestId?: string;
+};
+
+export type QueueBatchSendResult =
+  | { kind: "queued"; requestId: string }
+  | { kind: "done"; sent: number };
+
+export type CancelBatchSendPayload = { batchId: string };
+export type CancelBatchSendResult = { sent: number };
 
 /** Extension-page runtime only; not airwave-bridge-*. */
 export type WalletSendSettledNotice = {

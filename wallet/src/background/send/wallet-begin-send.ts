@@ -89,14 +89,19 @@ function findTokenRow(rows: HomeTokenRow[], tokenId: string): HomeTokenRow | und
   return rows.find((r) => r.id === tokenId);
 }
 
-export async function buildWalletSendTransaction(
+export type PreparedWalletSendLeg = {
+  instructions: Instruction[];
+  amountRaw: bigint;
+  missingAtaRent: bigint;
+};
+
+export async function prepareWalletSendLeg(
   settings: Settings,
   signer: LoadedAccountKeys,
   row: HomeTokenRow,
   amountUi: string,
   recipientBase58: string,
-  requestId: string,
-): Promise<{ txBytes: Uint8Array } | { code: BeginSendErrorCode }> {
+): Promise<PreparedWalletSendLeg | { code: BeginSendErrorCode }> {
   const recipientParsed = parsePublicKeyBase58(recipientBase58);
   if (!recipientParsed) {
     return { code: "INVALID_ADDRESS" };
@@ -113,6 +118,7 @@ export async function buildWalletSendTransaction(
   const fromAddress = address(signer.address);
   const reserve = solReserveLamports(BigInt(settings.defaultPriorityFeeLamports));
   const instructions: Instruction[] = [];
+  let extraRent = 0n;
 
   if (row.id === NATIVE_SOL_ID) {
     const balance = BigInt((await rpc.getBalance(fromAddress, { commitment: "confirmed" }).send()).value);
@@ -146,7 +152,6 @@ export async function buildWalletSendTransaction(
       tokenProgram: programId,
     });
     const destInfo = await fetchEncodedAccount(rpc, destAta, { commitment: "confirmed" });
-    let extraRent = 0n;
     if (!destInfo.exists) {
       const rent = await tokenAccountRentLamports(rpc, programId);
       if (rent == null) return { code: "INSUFFICIENT_FUNDS" };
@@ -192,6 +197,17 @@ export async function buildWalletSendTransaction(
     instructions.push(transferIx);
   }
 
+  return { instructions, amountRaw, missingAtaRent: extraRent };
+}
+
+export async function compileWalletSendInstructions(
+  settings: Settings,
+  signer: LoadedAccountKeys,
+  instructions: Instruction[],
+  requestId: string,
+): Promise<{ txBytes: Uint8Array } | { code: BeginSendErrorCode }> {
+  const rpc = solanaRpcForUrl(settings.rpcUrl);
+  const fromAddress = address(signer.address);
   const latest = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
   const ws = getWalletSendState(requestId);
   ws.lastValidBlockHeight = Number(latest.value.lastValidBlockHeight);
@@ -231,6 +247,19 @@ export async function buildWalletSendTransaction(
   );
   const tx = compileTransaction(finalMessage);
   return { txBytes: encodeWireTransaction(tx) };
+}
+
+export async function buildWalletSendTransaction(
+  settings: Settings,
+  signer: LoadedAccountKeys,
+  row: HomeTokenRow,
+  amountUi: string,
+  recipientBase58: string,
+  requestId: string,
+): Promise<{ txBytes: Uint8Array } | { code: BeginSendErrorCode }> {
+  const prepared = await prepareWalletSendLeg(settings, signer, row, amountUi, recipientBase58);
+  if ("code" in prepared) return prepared;
+  return compileWalletSendInstructions(settings, signer, prepared.instructions, requestId);
 }
 
 export async function resolveHomeTokenRowForSend(

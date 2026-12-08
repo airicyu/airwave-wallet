@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "rea
 import { NATIVE_SOL_ID } from "../../shared/home";
 import { sendExtensionRequest } from "../../shared/protocol";
 import { apiErrorMessage } from "../../shared/i18n";
-import { amountUiToRaw, formatRawToAmountUi } from "../../shared/send";
+import { amountUiToRaw } from "../../shared/send";
 import { usePopupContext } from "../state/PopupContext";
 import { useRegisterDock } from "../state/dock";
 import { useT } from "../state/useT";
@@ -21,10 +21,13 @@ import { UtxoReceipt } from "./UtxoReceipt";
 import { IconBook } from "../components/StrokeIcon";
 import type { AddressCard } from "../../shared/protocol";
 import { recipientMatchesAddressBook } from "../../shared/sns/sns-name";
+import { amountForShare } from "../send/batch-send-logic";
 import { ResolvedRecipientLine } from "../send/ResolvedRecipientLine";
+import { SendAmountCard } from "../send/SendAmountCard";
 import { useResolvedRecipient } from "../send/use-resolved-recipient";
 import { coverAmount, notesByAmountDesc, type SpendNote } from "./note-cover";
 import { loadPrivacyStatus, privacyRowForMint, SOL_MINT } from "./privacy-status";
+import { privacyTokenCard } from "./privacy-token-card";
 
 export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] }): JSX.Element {
   const draft = readPrivateSendDraft();
@@ -46,6 +49,7 @@ export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] })
   const [ready, setReady] = useState(false);
   const [building, setBuilding] = useState(false);
   const buildingRef = useRef(false);
+  const seeded = useRef(draft.amount.trim() !== "");
 
   const mint = detailTokenId ?? "";
   const publicId = mint === SOL_MINT ? NATIVE_SOL_ID : mint;
@@ -90,6 +94,20 @@ export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] })
   }, [resolvedAddress]);
 
   const places = decimals ?? row?.decimals ?? 0;
+  const balanceText = balance === "—" ? "" : balance;
+  const amountRow = privacyTokenCard(mint, balanceText || "0", undefined, homeTokenRows);
+  const amountSlice = { ...amountRow, decimals: places, scaledUiMultiplier: undefined, balanceRaw: undefined };
+  const spendable = amountUiToRaw(balanceText || "0", places) ?? 0n;
+
+  useEffect(() => {
+    if (seeded.current || balance === "—") return;
+    seeded.current = true;
+    if (readPrivateSendDraft().amount.trim() !== "") return;
+    const next = amountForShare(spendable, 100, amountSlice);
+    setAmount(next);
+    writePrivateSendDraft({ amount: next });
+  }, [amountSlice, balance, spendable]);
+
   const target = amountUiToRaw(amount.trim(), places) ?? 0n;
   const picked = auto ? coverAmount(order, target) : selected;
   const pickedSum = picked.reduce((sum, id) => {
@@ -147,37 +165,7 @@ export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] })
   if (!ready) return <PrivacySkeleton variant="form" />;
 
   return (
-    <div className="token-send-form private-send-form">
-      <p className="token-send-balance">
-        <span className="token-send-balance-label">{t("send.balance")}</span>
-        <span className="token-send-balance-value">{balance}{row ? ` ${row.symbol}` : ""}</span>
-      </p>
-      <hr className="token-send-rule" />
-      <div className="token-send-fields">
-      <div className="token-send-row">
-        <label className="token-send-qty-label" htmlFor="private-send-amount">{t("send.amount")}</label>
-        <input
-          id="private-send-amount"
-          className="token-send-input"
-          inputMode="decimal"
-          value={amount}
-          onChange={(event) => {
-            setAmount(event.target.value);
-            writePrivateSendDraft({ amount: event.target.value });
-          }}
-        />
-        <button type="button" className="send-max-btn" onClick={() => {
-          const raw = amountUiToRaw(balance, places);
-          if (raw == null) return;
-          const next = formatRawToAmountUi(raw / 2n, places);
-          setAmount(next);
-          writePrivateSendDraft({ amount: next });
-        }}>50%</button>
-        <button type="button" className="send-max-btn" onClick={() => {
-          setAmount(balance);
-          writePrivateSendDraft({ amount: balance });
-        }}>{t("send.max")}</button>
-      </div>
+    <div className="token-send-form batch-send-form private-send-form">
       <div className="token-send-recipient">
         <label className="field-label" htmlFor="private-send-recipient">{t("send.recipient")}</label>
         <div className="send-recipient-line">
@@ -207,9 +195,19 @@ export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] })
             <IconBook />
           </button>
         </div>
-        <ResolvedRecipientLine address={resolvedAddress} fromBook={fromBook} />
+        <ResolvedRecipientLine address={resolvedAddress} fromBook={fromBook || pickedLabel.length > 0} />
+        {unregistered ? <p className="error resolved-note">{t("privacy.unregisteredRecipient")}</p> : null}
       </div>
-      </div>
+      <SendAmountCard
+        row={amountRow}
+        slice={amountSlice}
+        spendable={spendable}
+        amount={amount}
+        onAmount={(next) => {
+          setAmount(next);
+          writePrivateSendDraft({ amount: next });
+        }}
+      />
       <hr className="token-send-rule" />
       <div className="utxo-head">
         <button
@@ -270,7 +268,6 @@ export function PrivateSendForm({ addressBook }: { addressBook: AddressCard[] })
       ) : null}
       {short ? <p>{t("privacy.insufficient")}</p> : null}
       {overLimit ? <p>{t("privacy.over40")}</p> : null}
-      {unregistered ? <p>{t("privacy.unregisteredRecipient")}</p> : null}
       {formError ? <p className="form-error">{formError}</p> : null}
     </div>
   );

@@ -13,10 +13,11 @@ export function finishWalletSendUserAbort(
   if (!p || p.kind !== "walletSend") return false;
   cancelPendingTimeout(requestId);
   const ws = getWalletSendState(requestId);
+  const broadcast = Boolean(ws.broadcastSig);
   takePending(requestId);
   clearWalletSendState(requestId);
   unbindPopoutByRequest(requestId);
-  if (ws.broadcastSig) {
+  if (broadcast) {
     broadcastSettled(requestId, false, "BROADCAST_UNCONFIRMED");
   } else {
     broadcastSettled(requestId, false);

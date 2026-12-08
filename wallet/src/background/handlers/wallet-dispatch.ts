@@ -25,6 +25,9 @@ import {
   handleAddressBookReorder,
   handleAddReadOnlyAccount,
   handleBeginSend,
+  handleBeginBatchSend,
+  handleCancelBatchSend,
+  handleQueueBatchSend,
   handleChangeVaultPassword,
   handleCreateCombinedAccount,
   handleCreateVault,
@@ -89,6 +92,9 @@ export async function handleWalletCommand(
   if (req.command === "wallet.disconnectAllOrigins") return handleDisconnectAllOrigins(req);
   if (req.command === "sns.resolve") return handleResolveSns(req);
   if (req.command === "wallet.beginSend") return handleBeginSend(req, sender);
+  if (req.command === "wallet.beginBatchSend") return handleBeginBatchSend(req, sender);
+  if (req.command === "wallet.queueBatchSend") return handleQueueBatchSend(req, sender);
+  if (req.command === "wallet.cancelBatchSend") return handleCancelBatchSend(req);
   if (req.command === "addressBook.add") return handleAddressBookAdd(req);
   if (req.command === "addressBook.rename") return handleAddressBookRename(req);
   if (req.command === "addressBook.remove") return handleAddressBookRemove(req);

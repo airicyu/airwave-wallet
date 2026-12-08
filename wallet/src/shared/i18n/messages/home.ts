@@ -140,6 +140,16 @@ export const homeMessages = {
     "zh-Hans": "发送",
     "en": "Send",
   },
+  "send.batchNext": {
+    "zh-Hant": "下一步",
+    "zh-Hans": "下一步",
+    "en": "Next",
+  },
+  "send.batchSelectAll": {
+    "zh-Hant": "全選",
+    "zh-Hans": "全选",
+    "en": "Select all",
+  },
   "token.native": {
     "zh-Hant": "原生",
     "zh-Hans": "原生",

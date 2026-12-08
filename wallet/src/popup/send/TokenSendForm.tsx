@@ -1,23 +1,23 @@
 /**
- * In-popup token send form: amount, recipient, and review.
+ * In-popup token send form: recipient, then the same amount card as batch send.
  * Does not build or sign the transaction.
  */
 import type { JSX } from "react";
-import { useCallback, useEffect, useState } from "react";
-import { NATIVE_SOL_ID } from "../../shared/home";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { messageForErrorCode } from "../../shared/i18n";
-import { usePopupContext } from "../state/PopupContext";
-import { useT } from "../state/useT";
-import { useRegisterDock } from "../state/dock";
-import { solReserveLamports } from "../../shared/send";
-import type { State } from "../types";
 import { homeTokenRowForSendBalance } from "../../shared/send";
-import { beginTokenSend, findTokenRowById, halfSendAmount, maxSendAmount, sendFormValid, tokenBalanceRaw } from "./send-logic";
-import { patchSendDraft, readSendDraft } from "./send-draft";
+import { recipientMatchesAddressBook } from "../../shared/sns/sns-name";
 import { IconBook } from "../components/StrokeIcon";
 import { syncWalletSendAbortId } from "../approval/ApprovalHost";
-import { recipientMatchesAddressBook } from "../../shared/sns/sns-name";
+import { usePopupContext } from "../state/PopupContext";
+import { useRegisterDock } from "../state/dock";
+import { useT } from "../state/useT";
+import type { State } from "../types";
+import { amountForShare, batchSpendableRaw } from "./batch-send-logic";
 import { ResolvedRecipientLine } from "./ResolvedRecipientLine";
+import { SendAmountCard } from "./SendAmountCard";
+import { beginTokenSend, findTokenRowById, sendFormValid } from "./send-logic";
+import { patchSendDraft, readSendDraft } from "./send-draft";
 import { useResolvedRecipient } from "./use-resolved-recipient";
 
 export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
@@ -31,10 +31,28 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
   } = usePopupContext();
   const { t, locale } = useT();
   const initial = readSendDraft();
-  const [amount, setAmount] = useState(initial.amount);
+  const rawRow = detailTokenId ? findTokenRowById(homeTokenRows, detailTokenId) : undefined;
+  const active = wallet.accounts.find((account) => account.id === wallet.activeAccountId);
+  const slice = rawRow && active ? homeTokenRowForSendBalance(rawRow, active) : rawRow;
+  const spendable = slice ? batchSpendableRaw(slice, wallet) : 0n;
+  const [amount, setAmount] = useState(() => {
+    if (initial.amount.trim() !== "" || !slice) return initial.amount;
+    const next = amountForShare(spendable, 100, slice);
+    patchSendDraft({ amount: next });
+    return next;
+  });
   const [recipient, setRecipient] = useState(initial.recipient);
   const [pickedLabel, setPickedLabel] = useState(initial.label);
   const [formError, setFormError] = useState("");
+  const seeded = useRef(initial.amount.trim() !== "" || slice != null);
+
+  useEffect(() => {
+    if (seeded.current || !slice) return;
+    seeded.current = true;
+    const next = amountForShare(batchSpendableRaw(slice, wallet), 100, slice);
+    setAmount(next);
+    patchSendDraft({ amount: next });
+  }, [slice, wallet]);
 
   useEffect(() => {
     if (!pendingSendFormError) return;
@@ -42,28 +60,7 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
     consumePendingSendFormError();
   }, [pendingSendFormError, consumePendingSendFormError, locale]);
 
-  const rawRow = detailTokenId ? findTokenRowById(homeTokenRows, detailTokenId) : undefined;
-  const active = wallet.accounts.find((a) => a.id === wallet.activeAccountId);
-  const row =
-    rawRow && active ? homeTokenRowForSendBalance(rawRow, active) : rawRow;
-  let balance = "—";
-  let halfDisabled = true;
-  let maxDisabled = true;
-  if (row && wallet.unlocked) {
-    balance = `${row.uiAmountLabel} ${row.symbol}`;
-    const raw = tokenBalanceRaw(row);
-    if (raw != null && raw !== 0n) {
-      halfDisabled = raw / 2n === 0n;
-      if (row.id === NATIVE_SOL_ID) {
-        const reserve = solReserveLamports(BigInt(wallet.settings.defaultPriorityFeeLamports));
-        maxDisabled = raw <= reserve;
-      } else {
-        maxDisabled = false;
-      }
-    }
-  }
-
-  const fromBook = recipientMatchesAddressBook(recipient, wallet.addressBook);
+  const fromBook = recipientMatchesAddressBook(recipient, wallet.addressBook) || pickedLabel.length > 0;
   const { address: resolvedAddress, confirmForSubmit } = useResolvedRecipient(recipient);
   const valid = sendFormValid({
     state: wallet,
@@ -72,6 +69,11 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
     amount,
     recipient: resolvedAddress ?? "",
   });
+
+  const writeAmount = (next: string) => {
+    setAmount(next);
+    patchSendDraft({ amount: next });
+  };
 
   const onPrimary = useCallback(async () => {
     if (!detailTokenId) return;
@@ -102,7 +104,7 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
     setActiveWalletSendRequestId(res.requestId);
     syncWalletSendAbortId(res.requestId);
     navigateTo("send-approval");
-  }, [amount, recipient, resolvedAddress, confirmForSubmit, detailTokenId, homeTokenRows, wallet, locale, setActiveWalletSendRequestId, navigateTo]);
+  }, [amount, confirmForSubmit, detailTokenId, homeTokenRows, wallet, locale, setActiveWalletSendRequestId, navigateTo]);
 
   useRegisterDock({
     label: t("send.confirm"),
@@ -111,100 +113,44 @@ export function TokenSendForm({ wallet }: { wallet: State }): JSX.Element {
   });
 
   return (
-    <div className="token-send-form">
-      <div className="token-send-info">
-        <p id="send-balance" className="token-send-balance">
-          <span className="token-send-balance-label">{t("send.balance")}</span>
-          <span id="send-balance-value" className="token-send-balance-value">{balance}</span>
-        </p>
-      </div>
-      <hr className="token-send-rule" />
-      <div className="token-send-fields">
-        <div className="token-send-row">
-          <label className="token-send-qty-label" htmlFor="send-amount">
-            {t("send.amount")}
-          </label>
+    <div className="token-send-form batch-send-form">
+      <div className="token-send-recipient">
+        <label className="field-label" htmlFor="send-recipient">
+          {t("send.recipient")}
+        </label>
+        <div className="send-recipient-line">
           <input
             type="text"
-            id="send-amount"
-            className="token-send-input"
-            inputMode="decimal"
+            id="send-recipient"
+            className="token-send-input mono"
             autoComplete="off"
-            placeholder="0"
-            value={amount}
-            onChange={(e) => {
-              setAmount(e.target.value);
-              patchSendDraft({ amount: e.target.value });
+            spellCheck={false}
+            placeholder={t("send.recipientPlaceholder")}
+            value={recipient}
+            onChange={(event) => {
+              setRecipient(event.target.value);
+              setPickedLabel("");
+              patchSendDraft({ recipient: event.target.value, label: "" });
             }}
           />
           <button
             type="button"
-            id="send-half"
-            className="send-max-btn"
-            disabled={halfDisabled}
-            onClick={() => {
-              if (!row) return;
-              const next = halfSendAmount(row);
-              if (next != null) {
-                setAmount(next);
-                patchSendDraft({ amount: next });
-              }
-            }}
+            className="icon-btn"
+            title={t("addressCards.open")}
+            aria-label={t("addressCards.open")}
+            onClick={() => navigateTo("send-pick")}
           >
-            50%
-          </button>
-          <button
-            type="button"
-            id="send-max"
-            className="send-max-btn"
-            disabled={maxDisabled}
-            onClick={() => {
-              if (!row) return;
-              const next = maxSendAmount(row, wallet);
-              if (next != null) {
-                setAmount(next);
-                patchSendDraft({ amount: next });
-              }
-            }}
-          >
-            {t("send.max")}
+            <IconBook />
           </button>
         </div>
-        <div className="token-send-recipient">
-          <label className="field-label" htmlFor="send-recipient">
-            {t("send.recipient")}
-          </label>
-          <div className="send-recipient-line">
-            <input
-              type="text"
-              id="send-recipient"
-              className="token-send-input mono"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={t("send.recipientPlaceholder")}
-              value={recipient}
-              onChange={(e) => {
-                setRecipient(e.target.value);
-                setPickedLabel("");
-                patchSendDraft({ recipient: e.target.value, label: "" });
-              }}
-            />
-            <button
-              type="button"
-              className="icon-btn"
-              title={t("addressCards.open")}
-              aria-label={t("addressCards.open")}
-              onClick={() => navigateTo("send-pick")}
-            >
-              <IconBook />
-            </button>
-          </div>
-          <ResolvedRecipientLine address={resolvedAddress} fromBook={fromBook} />
-        </div>
-        <p id="send-form-error" className="error" hidden={!formError}>
-          {formError}
-        </p>
+        <ResolvedRecipientLine address={resolvedAddress} fromBook={fromBook} />
       </div>
+      {rawRow && slice ? (
+        <SendAmountCard row={rawRow} slice={slice} spendable={spendable} amount={amount} onAmount={writeAmount} />
+      ) : null}
+      <p id="send-form-error" className="error" hidden={!formError}>
+        {formError}
+      </p>
     </div>
   );
 }

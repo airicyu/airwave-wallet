@@ -34,6 +34,9 @@ export type View =
   | "unshield-pick"
   | "merge"
   | "token-send"
+  | "batch-send-pick"
+  | "batch-send"
+  | "batch-send-confirm"
   | "send-pick"
   | "address-cards"
   | "address-cards-add"
@@ -128,6 +131,9 @@ export const SUBPAGE_TITLE_KEYS: Record<Exclude<View, "home-token" | "home-activ
   "unshield-pick": "privacy.unshieldToken",
   merge: "privacy.mergeTitle",
   "token-send": "nav.tokenSend",
+  "batch-send-pick": "nav.batchSendPick",
+  "batch-send": "nav.batchSend",
+  "batch-send-confirm": "nav.batchSendConfirm",
   "send-pick": "addressCards.pick",
   "address-cards": "menu.addressCards",
   "address-cards-add": "addressCards.add",

@@ -13,6 +13,7 @@ import type { LoadedAccountKeys } from "../../shared/vault";
 import { getWorkingTx } from "../pending";
 import { getPending, removePending } from "../pending";
 import { clearWalletSendState, getWalletSendState } from "./wallet-send-state";
+import { noteBatchSendSettled } from "./batch-send-stash";
 import { cancelPendingTimeout } from "../pending";
 import { sendBridgeResult, tabOriginStill } from "../messaging";
 import { formatSendFailureDetail } from "./send-fail-detail";
@@ -160,6 +161,7 @@ async function waitConfirmOnly(
         }
         removePending(requestId);
         clearWalletSendState(requestId);
+        noteBatchSendSettled(requestId);
         notify.settled(requestId, true, undefined, signature);
         return;
       }

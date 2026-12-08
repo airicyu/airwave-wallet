@@ -17,6 +17,7 @@ import { IconPlus, IconRename, IconTrash } from "../components/StrokeIcon";
 import { shortAddr } from "../lib/format";
 import { patchSendDraft } from "../send/send-draft";
 import { consumePrivateSendPick, writePrivateSendDraft } from "../privacy/private-send-draft";
+import { clearBatchAddressPick, consumeBatchSendPick, writeBatchDraft } from "../send/batch-send-draft";
 import { usePopupContext } from "../state/PopupContext";
 import { useRegisterDock } from "../state/dock";
 import { useT } from "../state/useT";
@@ -298,11 +299,20 @@ export function SendPickScreen({ wallet }: { wallet: State }): JSX.Element {
   const { navigateTo, setBackOverride } = usePopupContext();
   const [tab, setTab] = useState<"wallet" | "cards">("wallet");
   const fromPrivate = useRef(consumePrivateSendPick());
+  const fromBatch = useRef(consumeBatchSendPick());
 
   useEffect(() => {
-    if (!fromPrivate.current) return;
+    if (fromPrivate.current) {
+      setBackOverride(() => {
+        navigateTo("private-send");
+        return true;
+      });
+      return () => setBackOverride(null);
+    }
+    if (!fromBatch.current) return;
     setBackOverride(() => {
-      navigateTo("private-send");
+      clearBatchAddressPick();
+      navigateTo("batch-send");
       return true;
     });
     return () => setBackOverride(null);
@@ -312,6 +322,12 @@ export function SendPickScreen({ wallet }: { wallet: State }): JSX.Element {
     if (fromPrivate.current) {
       writePrivateSendDraft({ recipient: address, label });
       navigateTo("private-send");
+      return;
+    }
+    if (fromBatch.current) {
+      writeBatchDraft({ recipient: address, label });
+      clearBatchAddressPick();
+      navigateTo("batch-send");
       return;
     }
     patchSendDraft({ recipient: address, label });

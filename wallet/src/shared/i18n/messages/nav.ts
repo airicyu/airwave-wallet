@@ -140,6 +140,21 @@ export const navMessages = {
     "zh-Hans": "发送",
     "en": "Send",
   },
+  "nav.batchSendPick": {
+    "zh-Hant": "選擇代幣",
+    "zh-Hans": "选择代币",
+    "en": "Choose tokens",
+  },
+  "nav.batchSend": {
+    "zh-Hant": "送出",
+    "zh-Hans": "发送",
+    "en": "Send",
+  },
+  "nav.batchSendConfirm": {
+    "zh-Hant": "確認送出",
+    "zh-Hans": "确认发送",
+    "en": "Confirm send",
+  },
   "nav.sendApproval": {
     "zh-Hant": "確認送出",
     "zh-Hans": "确认发送",

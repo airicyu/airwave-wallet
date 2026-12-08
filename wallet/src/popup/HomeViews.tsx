@@ -21,8 +21,14 @@ import { RefreshAssetsButton } from "./home/RefreshAssetsButton";
 import { ApprovalHost } from "./approval/ApprovalHost";
 import { jsonRpcMissing } from "../shared/protocol";
 import { sendExtensionRequest } from "../shared/protocol";
+import { isCombinedAccount } from "../shared/accounts";
+import { canWalletSendFromActiveAccount } from "../shared/send";
 import { screenEnterKey } from "./runtime";
 import { TokenSendForm } from "./send/TokenSendForm";
+import { BatchSendPick } from "./send/BatchSendPick";
+import { BatchSendForm } from "./send/BatchSendForm";
+import { BatchSendConfirm } from "./send/BatchSendConfirm";
+import { IconSend, IconShield } from "./components/StrokeIcon";
 import { AddressCardRenameScreen, AddressCardsAddScreen, AddressCardsScreen, SendPickScreen } from "./address-cards/AddressCardsScreens";
 import { usePopupContext } from "./state/PopupContext";
 import { useT } from "./state/useT";
@@ -42,6 +48,9 @@ export function HomeViews(): JSX.Element {
   const { t } = useT();
   const [assetTab, setAssetTab] = useState<"tokens" | "private">("tokens");
   const [privateRefresh, setPrivateRefresh] = useState(0);
+  const active = wallet?.accounts.find((account) => account.id === wallet.activeAccountId);
+  const canBatchSend = wallet != null && canWalletSendFromActiveAccount(wallet.accounts, active, wallet.unlocked);
+  const canShieldFromTokens = canBatchSend && active != null && !isCombinedAccount(active);
   useEffect(() => {
     if (currentView === "home-token" && takePrivateTab()) setAssetTab("private");
   }, [currentView]);
@@ -100,6 +109,23 @@ export function HomeViews(): JSX.Element {
               {assetTab === "private" ? (
                 <PrivateBalancesPanel refreshKey={privateRefresh} />
               ) : (
+              <div className="home-token-panel">
+              {(canBatchSend || canShieldFromTokens) && !jsonRpcMissing(wallet.settings) ? (
+                <div className="privacy-actions">
+                  {canBatchSend ? (
+                    <button type="button" className="token-detail-action" onClick={() => navigateTo("batch-send-pick")}>
+                      <IconSend />
+                      {t("send.action")}
+                    </button>
+                  ) : null}
+                  {canShieldFromTokens ? (
+                    <button type="button" className="token-detail-action" onClick={() => navigateTo("shield-pick")}>
+                      <IconShield />
+                      {t("privacy.shield")}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               <HomeTokenList
                 wallet={wallet}
                 currentView={currentView}
@@ -108,6 +134,7 @@ export function HomeViews(): JSX.Element {
                   navigateTo("token-detail");
                 }}
               />
+              </div>
               )}
             </section>
           ) : null}
@@ -176,6 +203,24 @@ export function HomeViews(): JSX.Element {
           {currentView === "token-send" ? (
             <section id="screen-token-send" className="screen">
               <TokenSendForm wallet={wallet} />
+            </section>
+          ) : null}
+
+          {currentView === "batch-send-pick" ? (
+            <section id="screen-batch-send-pick" className="screen">
+              <BatchSendPick />
+            </section>
+          ) : null}
+
+          {currentView === "batch-send" ? (
+            <section id="screen-batch-send" className="screen">
+              <BatchSendForm wallet={wallet} />
+            </section>
+          ) : null}
+
+          {currentView === "batch-send-confirm" ? (
+            <section id="screen-batch-send-confirm" className="screen">
+              <BatchSendConfirm wallet={wallet} />
             </section>
           ) : null}
 

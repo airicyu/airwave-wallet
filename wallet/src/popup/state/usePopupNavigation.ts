@@ -7,6 +7,9 @@ import { abortWalletSendOnPopupUnload } from "../approval/ApprovalHost";
 import { BACK_PARENT } from "../runtime";
 import { noteCombinedCreateNavigation } from "../accounts/combined/combined-logic";
 import { clearSendDraft } from "../send/send-draft";
+import { clearBatchAmounts, clearBatchDraft } from "../send/batch-send-draft";
+import { clearBatchSendPopup, heldBatchId, readBatchPlan, readBatchSession, batchRequestBroadcast } from "../send/batch-send-session";
+import { sendExtensionRequest } from "../../shared/protocol";
 import type { View } from "../types";
 
 type NavBag = {
@@ -22,6 +25,7 @@ export function usePopupNavigation(deps: {
   setFocusAccountId: (id: string | null) => void;
   setPendingSendFormError: (value: string | null) => void;
   setActiveWalletSendRequestId: (id: string | null) => void;
+  setHomeAssetsForce: (value: boolean) => void;
   bagRef: MutableRefObject<NavBag>;
   resetCloseEmptyFlow: () => void;
   clearCloseEmptyDraft: () => void;
@@ -40,6 +44,40 @@ export function usePopupNavigation(deps: {
     d.clearError();
 
     if (current !== next) {
+      if (
+        current === "batch-send-confirm" &&
+        next !== "send-approval" &&
+        readBatchPlan() &&
+        !readBatchSession()
+      ) {
+        const batchId = readBatchPlan()?.batchId;
+        if (batchId) void sendExtensionRequest("wallet.cancelBatchSend", { batchId });
+        clearBatchSendPopup();
+        if (next !== "batch-send") next = "batch-send";
+      }
+      if (current === "send-approval" && next !== "send-approval" && readBatchSession()) {
+        const batchId = heldBatchId();
+        const sent = readBatchSession()?.sent ?? 0;
+        const openId = d.bagRef.current.activeWalletSendRequestId;
+        const known = openId != null && batchRequestBroadcast(openId);
+        clearBatchSendPopup();
+        if (batchId) void sendExtensionRequest("wallet.cancelBatchSend", { batchId });
+        d.bagRef.current.activeWalletSendRequestId = null;
+        d.setActiveWalletSendRequestId(null);
+        void (async () => {
+          let broadcast = known;
+          if (openId) {
+            const aborted = await sendExtensionRequest("ui.abortPending", { requestId: openId });
+            broadcast = broadcast || Boolean((aborted.result as { broadcast?: boolean } | undefined)?.broadcast);
+          }
+          if (broadcast || sent > 0) {
+            clearBatchDraft();
+            d.setHomeAssetsForce(true);
+            d.setPendingSendFormError(null);
+            if (d.bagRef.current.currentView !== "home-token") navigateTo("home-token");
+          }
+        })();
+      }
       if (current === "send-approval" && next !== "send-approval" && d.bagRef.current.activeWalletSendRequestId) {
         abortWalletSendOnPopupUnload();
         d.bagRef.current.activeWalletSendRequestId = null;
@@ -51,6 +89,15 @@ export function usePopupNavigation(deps: {
       const sendFlow = current === "token-send" || current === "send-pick" || current === "send-approval";
       const stayInSend = next === "token-send" || next === "send-pick" || next === "send-approval";
       if (sendFlow && !stayInSend) clearSendDraft();
+      if (current === "batch-send" && next === "batch-send-pick") clearBatchAmounts();
+      const batchViews = current === "batch-send-pick" || current === "batch-send" || current === "batch-send-confirm";
+      const stayInBatch =
+        next === "batch-send-pick" ||
+        next === "batch-send" ||
+        next === "batch-send-confirm" ||
+        next === "send-pick" ||
+        next === "send-approval";
+      if ((batchViews || (current === "send-approval" && readBatchSession())) && !stayInBatch) clearBatchDraft();
       noteCombinedCreateNavigation(current, next);
       if (next === "token-send" && current !== "token-send") {
         d.setPendingSendFormError(null);

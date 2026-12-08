@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airwave 0.64.0 batch token send</title>
+    <!-- Informal concept. The 0.64.0 INDEX wins on conflict. -->
+    <style>
+      :root {
+        --bg: #0f1419;
+        --bg-elevated: #161c24;
+        --fill: #1e2630;
+        --stroke: #2a3542;
+        --stroke-soft: #222a34;
+        --text: #e8eef4;
+        --text-muted: #9aa7b4;
+        --muted: #9aa7b4;
+        --text-dim: #6b7785;
+        --accent: #3d9cf0;
+        --accent-dim: #2a6ea8;
+        --danger: #c75050;
+        --ok: #4ecb8d;
+        --popup-w: 384px;
+        --popup-h: 600px;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+        --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background: #080b0e;
+        color: var(--text);
+        line-height: 1.45;
+      }
+      button { font: inherit; cursor: pointer; }
+      button:disabled { cursor: not-allowed; }
+      .page { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+      h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+      .lede {
+        color: var(--text-muted);
+        margin: 0 0 16px;
+        max-width: 40rem;
+        font-size: 13px;
+      }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+      .chip {
+        border: 1px solid var(--stroke);
+        background: var(--bg-elevated);
+        color: var(--text);
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .chip:hover { border-color: var(--text-dim); }
+      .chip.active { border-color: var(--accent); background: #1a2838; }
+      .phone {
+        width: var(--popup-w);
+        height: var(--popup-h);
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius);
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        color-scheme: dark;
+        font-size: 13px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--stroke-soft);
+        background: var(--bg-elevated);
+        flex-shrink: 0;
+      }
+      .bar-title {
+        margin: 0;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .top.has-title .bar-title { flex: 1; }
+      .account {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .top:not(.has-title) .account { flex: 1; }
+      .top.has-title .account { flex: 0 1 auto; max-width: 128px; }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--fill);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+      .name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .icon-btn:hover { color: var(--text); background: transparent; }
+      .icon-btn:disabled { opacity: 0.35; }
+      .icon-btn svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .icon-btn svg.solid { fill: currentColor; stroke: none; }
+      .body { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+      .body::-webkit-scrollbar { width: 8px; }
+      .body::-webkit-scrollbar-thumb { background: var(--stroke); border-radius: var(--radius-sm); }
+      .dock {
+        flex-shrink: 0;
+        padding: 12px;
+        border-top: 1px solid var(--stroke-soft);
+        background: var(--bg-elevated);
+      }
+      .dock-row { display: flex; gap: 8px; }
+      .primary,
+      .secondary {
+        flex: 1 1 0;
+        min-width: 0;
+        border-radius: var(--radius-sm);
+        padding: 12px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .primary {
+        border: 0;
+        background: var(--accent);
+        color: #061018;
+      }
+      .primary:disabled { opacity: 0.4; }
+      .secondary {
+        border: 1px solid var(--stroke);
+        background: transparent;
+        color: var(--text);
+      }
+      .secondary:hover { color: var(--accent); border-color: var(--accent); }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .subtabs { display: flex; gap: 12px; min-width: 0; }
+      .subtab {
+        margin: 0;
+        padding: 4px 0;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .subtab.active { color: var(--text); border-bottom-color: var(--accent); }
+      .subtab:hover { color: var(--text); }
+      .section-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .list-actions {
+        display: flex;
+        width: 100%;
+        margin: 0 0 12px;
+      }
+      .list-action {
+        display: inline-flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid var(--stroke);
+        border-radius: 12px;
+        background: var(--fill);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.1;
+      }
+      .list-action svg {
+        width: 18px;
+        height: 18px;
+        color: var(--accent);
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .list-action:hover {
+        background: color-mix(in srgb, var(--accent) 16%, var(--fill));
+        border-color: var(--accent-dim);
+      }
+      .rows { display: flex; flex-direction: column; gap: 8px; }
+      .token-line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 12px;
+        border: 1px solid var(--stroke-soft);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+      }
+      label.token-line { cursor: pointer; }
+      label.token-line:has(input:checked) { border-color: var(--accent); }
+      .token-line input[type="checkbox"] { margin: 0; }
+      .token-trust {
+        position: relative;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        background: color-mix(in srgb, var(--ok) 18%, var(--bg-elevated));
+        color: var(--ok);
+      }
+      .token-trust svg { width: 16px; height: 16px; display: block; }
+      .token-score {
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        min-width: 13px;
+        height: 11px;
+        padding: 0 3px;
+        border-radius: 4px;
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 11px;
+        text-align: center;
+        background: color-mix(in srgb, var(--ok) 16%, var(--bg));
+        color: var(--ok);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 35%, var(--stroke));
+      }
+      .token-face {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .token-copy {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+      .token-title,
+      .token-sub { display: block; max-width: 100%; }
+      .token-title {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .token-sub { font-size: 12px; color: var(--muted); }
+      .token-usd { flex-shrink: 0; font-size: 14px; font-weight: 600; }
+      .sym { font-size: 13px; font-weight: 500; }
+      .qty {
+        font-size: 13px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px;
+        border: 1px solid var(--stroke-soft);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+      }
+      .card-id {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+      }
+      .card-marks { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+      .card-marks .token-title { flex: 1; min-width: 0; }
+      .trust {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: #143028;
+        color: var(--ok);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+      .trust svg { width: 14px; height: 14px; display: block; }
+      .token-face.sm { width: 24px; height: 24px; font-size: 11px; }
+      .amt-row,
+      .recipient-line,
+      .range { display: flex; align-items: center; gap: 8px; }
+      .amt-row input,
+      .recipient-line input { flex: 1; min-width: 0; }
+      .phone input[type="text"] {
+        padding: 8px 12px;
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius-sm);
+        background: var(--fill);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .phone input[type="text"]::placeholder { color: var(--text-dim); }
+      .phone input[type="text"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 0;
+        border-color: var(--accent);
+      }
+      .mini {
+        flex-shrink: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .mini:hover { color: var(--accent); border-color: var(--accent); }
+      .range input[type="range"] {
+        flex: 1;
+        min-width: 0;
+        height: 24px;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+      .recipient { margin: 0 0 12px; }
+      .resolved {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 28px;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .resolved-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border: 0;
+        border-radius: 999px;
+        background: #d7e9f8;
+        color: #16324d;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .resolved-book { color: var(--accent); display: inline-flex; }
+      .field-label {
+        display: block;
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--accent);
+        flex-shrink: 0;
+      }
+      .note { margin: 0; font-size: 13px; color: var(--muted); }
+      #groups .qty { color: var(--text); font-weight: 500; }
+      .phone p { margin: 0; }
+      .icon-btn,
+      .list-action,
+      .mini,
+      .primary,
+      .secondary,
+      .subtab,
+      .chip {
+        transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .icon-btn:active { transform: scale(0.94); }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Airwave 0.64.0 batch token send</h1>
+      <p class="lede" lang="en">Informal concept demo. If this page conflicts with the 0.64.0 INDEX, the INDEX wins.</p>
+      <div class="controls">
+        <button type="button" class="chip" data-chip="home">代幣</button>
+        <button type="button" class="chip" data-chip="pick">選擇代幣</button>
+        <button type="button" class="chip" data-chip="example">已填數量</button>
+        <button type="button" class="chip" data-chip="single">一筆交易</button>
+        <button type="button" class="chip" data-chip="confirm">確認送出</button>
+      </div>
+      <div class="phone" id="shell" lang="zh-Hant">
+        <header class="top" id="shell-top">
+          <button type="button" class="icon-btn" id="back" hidden title="返回" aria-label="返回">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+          </button>
+          <h2 class="bar-title" id="bar-title" hidden></h2>
+          <div class="account">
+            <span class="avatar">主</span>
+            <span class="name">主帳戶</span>
+          </div>
+          <button type="button" class="icon-btn" id="menu" title="選單" aria-label="選單">
+            <svg class="solid" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="5" r="1.75"></circle>
+              <circle cx="12" cy="12" r="1.75"></circle>
+              <circle cx="12" cy="19" r="1.75"></circle>
+            </svg>
+          </button>
+        </header>
+        <div class="body">
+          <section data-screen="home">
+            <div class="section-head">
+              <div class="subtabs" role="tablist">
+                <button type="button" class="subtab active" id="tab-tokens" role="tab" aria-selected="true">代幣</button>
+                <button type="button" class="subtab" id="tab-private" role="tab" aria-selected="false">私人餘額</button>
+              </div>
+              <div class="section-head-actions">
+                <button type="button" class="icon-btn" id="btn-recycle" title="收回租金" aria-label="收回租金">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"></path>
+                    <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"></path>
+                    <path d="m14 16-3 3 3 3"></path>
+                    <path d="M8.293 13.596 7.196 9.5 3.1 10.598"></path>
+                    <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"></path>
+                    <path d="m13.378 9.633 4.096 1.098 1.097-4.096"></path>
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn" id="btn-refresh" title="重新整理" aria-label="重新整理">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <path d="M21 3v6h-6"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="list-actions" id="send-row">
+              <button type="button" class="list-action" id="btn-send">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M22 2 11 13"></path>
+                  <path d="M22 2 15 22 11 13 2 9 22 2z"></path>
+                </svg>
+                送出
+              </button>
+            </div>
+            <div class="rows" id="token-rows"></div>
+          </section>
+          <section data-screen="pick" hidden>
+            <div class="rows" id="pick-rows"></div>
+          </section>
+          <section data-screen="amounts" hidden>
+            <div class="recipient">
+              <label class="field-label" for="recipient">收款地址</label>
+              <div class="recipient-line">
+                <input id="recipient" type="text" autocomplete="off" spellcheck="false" placeholder="地址或 name.sns" />
+                <button type="button" class="icon-btn" id="book" title="地址簿" aria-label="地址簿">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  </svg>
+                </button>
+              </div>
+              <div class="resolved" id="resolved">
+                <span>對象地址 :</span>
+                <span class="resolved-pill-group" id="resolved-value">-</span>
+              </div>
+            </div>
+            <div class="rows" id="cards"></div>
+          </section>
+          <section data-screen="confirm" hidden>
+            <div class="recipient" id="confirm-recipient"></div>
+            <div class="rows" id="groups"></div>
+          </section>
+          <section data-screen="approval" hidden>
+            <p class="note" id="approval-note"></p>
+          </section>
+        </div>
+        <footer class="dock" id="dock" hidden>
+          <div class="dock-row">
+            <button type="button" class="secondary" id="dock-secondary" hidden>拒絕</button>
+            <button type="button" class="primary" id="dock-primary">下一步</button>
+          </div>
+        </footer>
+      </div>
+    </main>
+    <script>
+      "use strict";
+
+      const TOKENS = [
+        { id: "sol", name: "Solana", symbol: "SOL", balance: "1.25", spendableUnits: 120, scale: 100, usd: "$156.20", score: "", letter: "SO", ink: "#14F195" },
+        { id: "usdc", name: "USD Coin", symbol: "USDC", balance: "40.00", spendableUnits: 4000, scale: 100, usd: "$40.00", score: "100", letter: "$", ink: "#2775CA" },
+        { id: "bonk", name: "Bonk", symbol: "BONK", balance: "1200000", spendableUnits: 1200000, scale: 1, usd: "$18.40", score: "", letter: "B", ink: "#F7A928" },
+      ];
+
+      const TITLES = {
+        home: "",
+        pick: "選擇代幣",
+        amounts: "送出",
+        confirm: "確認送出",
+        approval: "簽署交易",
+      };
+
+      let screen = "home";
+      let approvalKind = "single";
+      let approvalBack = "home";
+      let painted = "";
+
+      function tokenById(id) {
+        return TOKENS.find((token) => token.id === id);
+      }
+
+      function amountText(token, pct) {
+        const units = Math.round((token.spendableUnits * pct) / 100);
+        if (token.scale === 1) return String(units);
+        const abs = Math.abs(units);
+        const whole = Math.floor(abs / token.scale);
+        const frac = abs % token.scale;
+        const body = frac === 0 ? String(whole) : whole + "." + String(frac).padStart(2, "0");
+        return units < 0 ? "-" + body : body;
+      }
+
+      function percentFor(token, text) {
+        const raw = String(text).trim();
+        if (raw === "") return 0;
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value <= 0) return 0;
+        const units = token.scale === 1 ? Math.round(value) : Math.round(value * token.scale);
+        const pct = Math.round((units * 100) / token.spendableUnits);
+        if (pct < 0) return 0;
+        if (pct > 100) return 100;
+        return pct;
+      }
+
+      function isPositive(text) {
+        const raw = String(text).trim();
+        if (raw === "") return false;
+        const value = Number(raw);
+        return Number.isFinite(value) && value > 0;
+      }
+
+      function checked(id) {
+        return document.getElementById("pick-" + id).checked;
+      }
+
+      function anyChecked() {
+        return TOKENS.some((token) => checked(token.id));
+      }
+
+      function positiveLegs() {
+        return TOKENS.filter((token) => checked(token.id) && isPositive(document.getElementById("amt-" + token.id).value));
+      }
+
+      function canSubmit() {
+        return document.getElementById("recipient").value.trim() !== "" && positiveLegs().length > 0;
+      }
+
+      function isExample() {
+        return checked("sol")
+          && checked("usdc")
+          && !checked("bonk")
+          && document.getElementById("amt-sol").value === "0.60"
+          && document.getElementById("amt-usdc").value === "20"
+          && document.getElementById("amt-bonk").value === "";
+      }
+
+      let fromBook = false;
+
+      function syncPercent(id, pct) {
+        const range = document.getElementById("range-" + id);
+        range.value = String(pct);
+        range.setAttribute("aria-valuetext", pct + "%");
+      }
+
+      function paintResolved() {
+        const raw = document.getElementById("recipient").value.trim();
+        const host = document.getElementById("resolved-value");
+        host.replaceChildren();
+        if (!raw) {
+          host.textContent = "-";
+          return;
+        }
+        if (fromBook) {
+          const book = document.createElement("span");
+          book.className = "resolved-book";
+          book.textContent = "⌂";
+          host.append(book);
+        }
+        const pill = document.createElement("span");
+        pill.className = "resolved-pill";
+        pill.textContent = raw.toLowerCase().endsWith(".sns") ? "Ab3…x9K2" : raw.length > 12 ? raw.slice(0, 4) + "…" + raw.slice(-4) : raw;
+        host.append(pill);
+      }
+
+      function writeAmount(id, text, pct) {
+        document.getElementById("amt-" + id).value = text;
+        syncPercent(id, pct);
+      }
+
+      function clearDraft() {
+        for (const token of TOKENS) {
+          document.getElementById("pick-" + token.id).checked = false;
+          writeAmount(token.id, "", 0);
+        }
+        document.getElementById("recipient").value = "";
+        fromBook = false;
+      }
+
+      function applyExample() {
+        clearDraft();
+        document.getElementById("pick-sol").checked = true;
+        document.getElementById("pick-usdc").checked = true;
+        writeAmount("sol", amountText(tokenById("sol"), 50), 50);
+        writeAmount("usdc", amountText(tokenById("usdc"), 50), 50);
+        fromBook = true;
+        document.getElementById("recipient").value = "alice.sns";
+      }
+
+      function syncCards() {
+        for (const token of TOKENS) {
+          document.getElementById("card-" + token.id).hidden = !checked(token.id);
+        }
+      }
+
+      function renderGroups() {
+        const who = document.getElementById("confirm-recipient");
+        who.replaceChildren();
+        const label = document.createElement("p");
+        label.className = "field-label";
+        label.textContent = "收款地址";
+        const raw = document.createElement("p");
+        raw.className = "sym";
+        raw.textContent = document.getElementById("recipient").value.trim() || "-";
+        const resolved = document.getElementById("resolved").cloneNode(true);
+        resolved.removeAttribute("id");
+        who.append(label, raw, resolved);
+        const host = document.getElementById("groups");
+        host.replaceChildren();
+        for (const token of positiveLegs()) {
+          const amount = document.getElementById("amt-" + token.id).value;
+          host.append(tokenLine(token, amount + " " + token.symbol, sendUsd(token, amount)));
+        }
+      }
+
+      function chipForScreen() {
+        if (screen === "home") return "home";
+        if (screen === "pick") return "pick";
+        if (screen === "amounts") return isExample() ? "example" : "";
+        if (screen === "confirm") return "confirm";
+        if (approvalKind === "batch") return "confirm";
+        return "single";
+      }
+
+      function setTab(tab) {
+        const tokens = tab === "tokens";
+        document.getElementById("tab-tokens").classList.toggle("active", tokens);
+        document.getElementById("tab-private").classList.toggle("active", !tokens);
+        document.getElementById("tab-tokens").setAttribute("aria-selected", tokens ? "true" : "false");
+        document.getElementById("tab-private").setAttribute("aria-selected", tokens ? "false" : "true");
+        document.getElementById("token-rows").hidden = !tokens;
+        document.getElementById("send-row").hidden = !tokens;
+        document.getElementById("btn-recycle").hidden = !tokens;
+      }
+
+      function paint() {
+        document.getElementById("shell").dataset.current = screen;
+        const title = TITLES[screen];
+        const titleEl = document.getElementById("bar-title");
+        titleEl.textContent = title;
+        titleEl.hidden = title === "";
+        document.getElementById("shell-top").classList.toggle("has-title", title !== "");
+        document.getElementById("back").hidden = screen === "home";
+        document.querySelectorAll("section[data-screen]").forEach((el) => {
+          el.hidden = el.getAttribute("data-screen") !== screen;
+        });
+        syncCards();
+        paintResolved();
+        if (screen === "confirm") renderGroups();
+        if (screen === "approval") {
+          const note = document.getElementById("approval-note");
+          note.dataset.kind = approvalKind;
+          note.textContent = approvalKind === "batch"
+            ? "這一筆成功後才會打開下一筆。"
+            : "自動批准會略過這個畫面。";
+        }
+        const primary = document.getElementById("dock-primary");
+        const secondary = document.getElementById("dock-secondary");
+        document.getElementById("dock").hidden = screen === "home";
+        secondary.hidden = screen !== "confirm" && screen !== "approval";
+        if (screen === "pick") {
+          primary.textContent = "下一步";
+          primary.disabled = !anyChecked();
+        } else if (screen === "amounts") {
+          primary.textContent = "確認";
+          primary.disabled = !canSubmit();
+        } else if (screen === "confirm") {
+          primary.textContent = "確認";
+          secondary.textContent = "拒絕";
+          primary.disabled = false;
+        } else if (screen === "approval") {
+          primary.textContent = "批准";
+          secondary.textContent = "拒絕";
+          primary.disabled = false;
+        }
+        const chipName = chipForScreen();
+        document.querySelectorAll(".chip").forEach((chip) => {
+          const on = chip.dataset.chip === chipName;
+          chip.classList.toggle("active", on);
+          chip.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        if (painted !== screen) {
+          document.querySelector(".body").scrollTop = 0;
+          painted = screen;
+        }
+      }
+
+      function enter(next) {
+        screen = next;
+        if (next === "home") setTab("tokens");
+        paint();
+      }
+
+      function openApproval(kind, back) {
+        approvalKind = kind;
+        approvalBack = back;
+        enter("approval");
+      }
+
+      function retreat() {
+        if (screen === "approval") enter(approvalBack);
+        else if (screen === "confirm") enter("amounts");
+        else if (screen === "amounts") enter("pick");
+        else if (screen === "pick") enter("home");
+      }
+
+      function onPrimary() {
+        if (document.getElementById("dock-primary").disabled) return;
+        if (screen === "pick") enter("amounts");
+        else if (screen === "amounts") {
+          const legs = positiveLegs();
+          if (legs.length === 0) return;
+          if (legs.length === 1) openApproval("single", "amounts");
+          else enter("confirm");
+        } else if (screen === "confirm") openApproval("batch", "confirm");
+        else if (screen === "approval") enter("home");
+      }
+
+      function onChip(name) {
+        if (name === "home") enter("home");
+        else if (name === "pick") {
+          clearDraft();
+          enter("pick");
+        } else if (name === "example") {
+          applyExample();
+          enter("amounts");
+        } else if (name === "single") openApproval("single", "home");
+        else if (name === "confirm") {
+          applyExample();
+          enter("confirm");
+        }
+      }
+
+      function onRange(id) {
+        const pct = Number(document.getElementById("range-" + id).value);
+        writeAmount(id, amountText(tokenById(id), pct), pct);
+        paint();
+      }
+
+      function onTyped(id) {
+        syncPercent(id, percentFor(tokenById(id), document.getElementById("amt-" + id).value));
+        paint();
+      }
+
+      function setPercent(id, pct) {
+        writeAmount(id, amountText(tokenById(id), pct), pct);
+        paint();
+      }
+
+      function trustMark(token) {
+        const el = document.createElement("span");
+        el.className = "token-trust";
+        el.setAttribute("aria-hidden", "true");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        const plate = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        plate.setAttribute("d", "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z");
+        plate.setAttribute("fill", "currentColor");
+        const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        tick.setAttribute("d", "M8.5 12.2l2.3 2.3 4.7-5");
+        tick.setAttribute("fill", "none");
+        tick.setAttribute("stroke", "#0f1419");
+        tick.setAttribute("stroke-width", "2");
+        tick.setAttribute("stroke-linecap", "round");
+        svg.append(plate, tick);
+        el.append(svg);
+        if (token.score) {
+          const score = document.createElement("span");
+          score.className = "token-score";
+          score.textContent = token.score;
+          el.append(score);
+        }
+        return el;
+      }
+
+      function face(token) {
+        const el = document.createElement("span");
+        el.className = "token-face";
+        el.style.background = token.ink;
+        el.textContent = token.letter;
+        el.setAttribute("aria-hidden", "true");
+        return el;
+      }
+
+      function lineCopy(name, second) {
+        const text = document.createElement("span");
+        text.className = "token-copy";
+        const title = document.createElement("span");
+        title.className = "token-title";
+        title.textContent = name;
+        const sub = document.createElement("span");
+        sub.className = "token-sub";
+        sub.textContent = second;
+        text.append(title, sub);
+        return text;
+      }
+
+      function usdNode(text) {
+        const el = document.createElement("span");
+        el.className = "token-usd";
+        el.textContent = text;
+        return el;
+      }
+
+      function sendUsd(token, amountText) {
+        const balance = Number(token.balance);
+        const amount = Number(amountText);
+        const holding = Number(String(token.usd).replace(/[$,]/g, ""));
+        if (!balance || !Number.isFinite(amount) || !Number.isFinite(holding)) return "";
+        return "$" + (holding * amount / balance).toFixed(2);
+      }
+
+      function tokenLine(token, second, usdText) {
+        const row = document.createElement("div");
+        row.className = "token-line";
+        row.append(trustMark(token), face(token), lineCopy(token.name, second), usdNode(usdText));
+        return row;
+      }
+
+      function homeRow(token) {
+        const row = document.createElement("div");
+        row.className = "token-line";
+        row.append(trustMark(token), face(token), lineCopy(token.name, token.balance + " " + token.symbol), usdNode(token.usd));
+        return row;
+      }
+
+      function pickRow(token) {
+        const row = document.createElement("label");
+        row.className = "token-line";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.id = "pick-" + token.id;
+        input.addEventListener("change", paint);
+        row.append(input, trustMark(token), face(token), lineCopy(token.name, token.balance + " " + token.symbol), usdNode(token.usd));
+        return row;
+      }
+
+      function amountCard(token) {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.id = "card-" + token.id;
+        card.hidden = true;
+
+        const icon = face(token);
+        icon.classList.add("sm");
+        const name = document.createElement("span");
+        name.className = "token-title";
+        name.textContent = token.name;
+        const marks = document.createElement("span");
+        marks.className = "card-marks";
+        marks.append(trustMark(token), icon, name);
+        const qty = document.createElement("span");
+        qty.className = "qty";
+        qty.textContent = token.balance + " " + token.symbol;
+        const idBlock = document.createElement("div");
+        idBlock.className = "card-id";
+        idBlock.append(marks, qty);
+
+        const field = document.createElement("input");
+        field.type = "text";
+        field.id = "amt-" + token.id;
+        field.inputMode = "decimal";
+        field.autocomplete = "off";
+        field.spellcheck = false;
+        field.placeholder = "0";
+        field.setAttribute("aria-label", token.symbol + " 數量");
+        field.addEventListener("input", () => onTyped(token.id));
+
+        const half = document.createElement("button");
+        half.type = "button";
+        half.className = "mini";
+        half.textContent = "50%";
+        half.addEventListener("click", () => setPercent(token.id, 50));
+
+        const all = document.createElement("button");
+        all.type = "button";
+        all.className = "mini";
+        all.textContent = "全部";
+        all.addEventListener("click", () => setPercent(token.id, 100));
+
+        const row = document.createElement("div");
+        row.className = "amt-row";
+        row.append(field, half, all);
+
+        const range = document.createElement("input");
+        range.type = "range";
+        range.id = "range-" + token.id;
+        range.min = "0";
+        range.max = "100";
+        range.step = "1";
+        range.value = "0";
+        range.setAttribute("aria-label", token.symbol + " 0% 到 100%");
+        range.setAttribute("aria-valuetext", "0%");
+        range.addEventListener("input", () => onRange(token.id));
+        const rangeRow = document.createElement("div");
+        rangeRow.className = "range";
+        rangeRow.append(range);
+
+        card.append(idBlock, row, rangeRow);
+        return card;
+      }
+
+      function renderLists() {
+        const home = document.getElementById("token-rows");
+        const pick = document.getElementById("pick-rows");
+        const cards = document.getElementById("cards");
+        for (const token of TOKENS) {
+          home.append(homeRow(token));
+          pick.append(pickRow(token));
+          cards.append(amountCard(token));
+        }
+      }
+
+      function bind() {
+        document.getElementById("back").addEventListener("click", retreat);
+        document.getElementById("dock-primary").addEventListener("click", onPrimary);
+        document.getElementById("dock-secondary").addEventListener("click", retreat);
+        document.getElementById("btn-send").addEventListener("click", () => {
+          clearDraft();
+          enter("pick");
+        });
+        document.getElementById("book").addEventListener("click", () => {
+          fromBook = true;
+          document.getElementById("recipient").value = "alice.sns";
+          paint();
+        });
+        document.getElementById("recipient").addEventListener("input", () => {
+          fromBook = false;
+          paint();
+        });
+        document.getElementById("tab-tokens").addEventListener("click", () => setTab("tokens"));
+        document.getElementById("tab-private").addEventListener("click", () => setTab("private"));
+        document.querySelectorAll(".chip").forEach((chip) => {
+          chip.addEventListener("click", () => onChip(chip.dataset.chip));
+        });
+      }
+
+      function boot() {
+        renderLists();
+        bind();
+        enter("home");
+      }
+
+      if (typeof document !== "undefined") boot();
+    </script>
+  </body>
+</html>

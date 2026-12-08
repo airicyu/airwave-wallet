@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airwave — asset action buttons</title>
+    <!--
+      Informal sketch. Not the contract.
+      dev-docs/roadmap/0.64.0/INDEX.md wins on any conflict.
+    -->
+    <style>
+      :root {
+        --bg: #0f1419;
+        --bg-elevated: #161c24;
+        --fill: #1e2630;
+        --stroke: #2a3542;
+        --stroke-soft: #222a34;
+        --text: #e8eef4;
+        --text-muted: #9aa7b4;
+        --muted: #9aa7b4;
+        --text-dim: #6b7785;
+        --accent: #3d9cf0;
+        --accent-dim: #2a6ea8;
+        --ok: #4ecb8d;
+        --popup-w: 384px;
+        --popup-h: 560px;
+        --radius: 12px;
+        --font: "Segoe UI", system-ui, -apple-system, "PingFang TC", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background: #080b0e;
+        color: var(--text);
+        line-height: 1.45;
+      }
+      button { font: inherit; color: inherit; }
+      .page { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+      h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 8px; }
+      .lede { color: var(--text-muted); margin: 0 0 16px; max-width: 42rem; font-size: 0.92rem; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+      .controls + .controls { margin-bottom: 18px; }
+      .chip {
+        border: 1px solid var(--stroke);
+        background: var(--bg-elevated);
+        color: var(--text);
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .chip.active { border-color: var(--accent); background: #1a2838; }
+      .layout { display: grid; grid-template-columns: var(--popup-w) 1fr; gap: 28px; align-items: start; }
+      @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+      .phone {
+        width: var(--popup-w);
+        height: var(--popup-h);
+        border: 1px solid var(--stroke);
+        border-radius: 16px;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--stroke-soft);
+        background: var(--bg-elevated);
+      }
+      .avatar {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: var(--fill); display: grid; place-items: center;
+        font-size: 13px; font-weight: 500;
+      }
+      .who { font-size: 13px; font-weight: 500; }
+      .body { padding: 12px 16px; overflow: auto; }
+      .subtabs { display: flex; gap: 14px; margin: 0 0 12px; }
+      .subtab {
+        margin: 0; padding: 0 0 4px; border: 0; border-bottom: 2px solid transparent;
+        background: transparent; color: var(--muted); font-size: 0.88rem; font-weight: 600;
+      }
+      .subtab.on { color: var(--text); border-bottom-color: var(--accent); }
+      .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 8px 0 4px; }
+      .mark {
+        width: 56px; height: 56px; border-radius: 50%; background: var(--fill);
+        display: grid; place-items: center; font-weight: 600;
+      }
+      .hero h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+      .meta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 10px; }
+      .row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.88rem; }
+      .row span:first-child { color: var(--text-muted); }
+      .cards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+      .card {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated);
+      }
+      .ico {
+        width: 36px; height: 36px; border-radius: 50%; background: var(--fill);
+        display: grid; place-items: center; font-size: 12px; font-weight: 600; flex: none;
+      }
+      .card .mid { min-width: 0; flex: 1; }
+      .card .n { font-size: 0.88rem; }
+      .card .q { color: var(--text-muted); font-size: 0.78rem; }
+      .card .usd { font-size: 0.82rem; color: var(--text-muted); }
+      .note { color: var(--text-muted); font-size: 0.88rem; margin: 0; }
+      .note strong { color: var(--text); font-weight: 500; }
+
+      /* Current chrome: .privacy-actions + .token-detail-action */
+      .boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin: 0 0 12px; }
+      .hero .boxes { margin: 4px 0 0; }
+      .box {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        flex: 1 1 calc(50% - 10px); max-width: calc(50% - 5px); min-width: 0;
+        padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 12px;
+        background: var(--fill); color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      }
+      .box.solo { flex: 1 1 100%; max-width: none; }
+      .box svg { color: var(--accent); }
+      .box:hover { background: color-mix(in srgb, var(--accent) 16%, var(--fill)); border-color: var(--accent-dim); }
+
+      /* Proposed: equal filled squares, icon above the label */
+      .strip { display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 8px; margin: 0 0 12px; }
+      .hero .strip { margin: 2px 0 0; width: 100%; }
+      .act {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        width: 80px; height: 72px; flex: 0 0 80px; padding: 8px 4px;
+        border: 1px solid var(--stroke); border-radius: 8px;
+        background: var(--fill); cursor: pointer;
+      }
+      .act svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+      .act span {
+        font-size: 13px; font-weight: 500; line-height: 1.15;
+        color: var(--text); text-align: center;
+      }
+      .act:hover { border-color: var(--accent-dim); background: color-mix(in srgb, var(--text) 6%, var(--fill)); }
+      .act:active { transform: scale(0.94); }
+      @media (prefers-reduced-motion: reduce) { .act:active { transform: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <h1>Asset action buttons</h1>
+      <p class="lede">
+        Tokens、Private balances，以及兩種 token detail 現在共用同一種有框方塊。左邊是 popup 寬度。切換畫面與做法即可對照。這是概念稿，不是版本合約。
+      </p>
+      <div class="controls" id="surfaces">
+        <button class="chip active" type="button" data-surface="tokens">Tokens</button>
+        <button class="chip" type="button" data-surface="private">Private balances</button>
+        <button class="chip" type="button" data-surface="detail">Token detail</button>
+        <button class="chip" type="button" data-surface="private-detail">Private detail</button>
+      </div>
+      <div class="controls" id="treatments">
+        <button class="chip active" type="button" data-treat="now">現況：有框方塊</button>
+        <button class="chip" type="button" data-treat="next">提案：等寬方塊</button>
+      </div>
+      <div class="controls" id="locales">
+        <button class="chip active" type="button" data-locale="zh-Hant">繁體中文</button>
+        <button class="chip" type="button" data-locale="en">English</button>
+      </div>
+      <div class="layout">
+        <div class="phone" id="phone"></div>
+        <p class="note" id="copy"></p>
+      </div>
+    </div>
+    <script>
+      const icon = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
+      const I = {
+        send: icon(`<path d="M5 19L19 5"/><path d="M9 5h10v10"/>`),
+        shield: icon(`<path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6l8-3z"/>`),
+        unshield: icon(`<path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6l8-3z"/><path d="M12 8v5M9.5 11.2L12 13.7l2.5-2.5"/>`),
+        merge: icon(`<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/>`),
+      };
+      const LABELS = {
+        "zh-Hant": { send: "送出", shield: "轉入私人", unshield: "轉回公開", merge: "合併 UTXO", amount: "數量" },
+        en: { send: "Send", shield: "Shield", unshield: "Unshield", merge: "Merge UTXO", amount: "Amount" },
+      };
+      const SURFACES = {
+        tokens: ["send"],
+        private: ["shield", "unshield"],
+        detail: ["send", "shield"],
+        "private-detail": ["send", "shield", "unshield", "merge"],
+      };
+      const COPY = {
+        now: "方塊用卡片的填色、1px 框和 12px 圓角，所以讀起來像多一張卡片。Tokens 上只有一顆時會被拉成整列。四個動作在 private detail 排成 2×2，和置中的名稱搶同一塊面積。Hover 把整塊塗上 accent。",
+        next: "圖示在上、文字在下。每一顆都是 80×72、底 --fill、框 1px、圓角 8px，所以同一列一樣大。字 13px、字重 500。每顆圖示都用 accent。Tokens、Private balances、detail 都置中。長字在方塊裡換行，不把按鈕拉寬。",
+      };
+
+      function boxes(actions) {
+        return `<div class="boxes">${actions.map((a) =>
+          `<button class="box${actions.length === 1 ? " solo" : ""}" type="button">${I[a.k]}${a.t}</button>`
+        ).join("")}</div>`;
+      }
+      function strip(actions) {
+        return `<div class="strip">${actions.map((a) =>
+          `<button class="act ${a.k}" type="button">${I[a.k]}<span>${a.t}</span></button>`
+        ).join("")}</div>`;
+      }
+      function actionList(surface) {
+        const labels = LABELS[locale];
+        return SURFACES[surface].map((k) => ({ k, t: labels[k] }));
+      }
+      function actions(surface, treat, where) {
+        const list = actionList(surface);
+        return treat === "now" ? boxes(list) : strip(list);
+      }
+      function card(name, qty, usd) {
+        return `<li class="card"><div class="ico">${name.slice(0, 1)}</div><div class="mid"><div class="n">${name}</div><div class="q">${qty}</div></div><div class="usd">${usd}</div></li>`;
+      }
+      function shell(inner) {
+        return `<div class="top"><div class="avatar">A</div><div class="who">Main</div></div><div class="body">${inner}</div>`;
+      }
+      function render(surface, treat) {
+        const phone = document.getElementById("phone");
+        if (surface === "tokens" || surface === "private") {
+          const tab = surface === "tokens" ? "Tokens" : "Private";
+          const other = surface === "tokens" ? "Private" : "Tokens";
+          phone.innerHTML = shell(`
+            <div class="subtabs">
+              <button class="subtab ${surface === "tokens" ? "on" : ""}" type="button">Tokens</button>
+              <button class="subtab ${surface === "private" ? "on" : ""}" type="button">Private</button>
+            </div>
+            ${actions(surface, treat, "list")}
+            <ul class="cards">
+              ${card("SOL", "1.24 SOL", "$182.10")}
+              ${card("USDC", "40 USDC", "$40.00")}
+              ${card("BONK", "1,200,000 BONK", "$18.40")}
+            </ul>
+          `);
+          void tab; void other;
+        } else {
+          const title = surface === "detail" ? "USD Coin" : "USD Coin";
+          phone.innerHTML = shell(`
+            <div class="hero">
+              <div class="mark">U</div>
+              <h2>${title}</h2>
+              ${actions(surface, treat, "hero")}
+            </div>
+            <div class="meta">
+              <div class="row"><span>${LABELS[locale].amount}</span><span>40 USDC</span></div>
+              <div class="row"><span>Mint</span><span>EPjF…Dt1v</span></div>
+            </div>
+          `);
+        }
+        const stripEl = phone.querySelector(".strip, .boxes");
+        const body = phone.querySelector(".body");
+        const room = body ? body.clientWidth - 32 : 0;
+        const overflow = stripEl && stripEl.scrollWidth > room + 1;
+        document.getElementById("copy").textContent = COPY[treat] + (overflow ? " 這一列的按鈕超出內容寬度。" : "");
+      }
+
+      let surface = "tokens";
+      let treat = "now";
+      let locale = "zh-Hant";
+      document.getElementById("surfaces").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-surface]");
+        if (!b) return;
+        surface = b.dataset.surface;
+        document.querySelectorAll("#surfaces .chip").forEach((c) => c.classList.toggle("active", c === b));
+        render(surface, treat);
+      });
+      document.getElementById("treatments").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-treat]");
+        if (!b) return;
+        treat = b.dataset.treat;
+        document.querySelectorAll("#treatments .chip").forEach((c) => c.classList.toggle("active", c === b));
+        render(surface, treat);
+      });
+      document.getElementById("locales").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-locale]");
+        if (!b) return;
+        locale = b.dataset.locale;
+        document.querySelectorAll("#locales .chip").forEach((c) => c.classList.toggle("active", c === b));
+        render(surface, treat);
+      });
+      render(surface, treat);
+    </script>
+  </body>
+</html>

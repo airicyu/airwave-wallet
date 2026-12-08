@@ -33,6 +33,7 @@ export {
 } from "./session";
 export { handleDisconnectAllOrigins, handleDisconnectOrigin } from "./connection-commands";
 export { handleBeginSend } from "./send-command";
+export { handleBeginBatchSend, handleCancelBatchSend, handleQueueBatchSend } from "./batch-send-command";
 export {
   handleAddressBookAdd,
   handleAddressBookRemove,
