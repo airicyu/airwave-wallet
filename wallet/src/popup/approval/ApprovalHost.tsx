@@ -164,6 +164,7 @@ export const ApprovalHost = memo(function ApprovalHost({ requestId }: { requestI
           }
           syncWalletSendAbortId(null);
           api.setActiveWalletSendRequestId(null);
+          clearBatchDraft();
           const registerFrom = consumeRegisterFrom();
           api.setDetailTokenId(null);
           api.setHomeAssetsForce(true);

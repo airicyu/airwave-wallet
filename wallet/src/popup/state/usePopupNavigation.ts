@@ -98,6 +98,11 @@ export function usePopupNavigation(deps: {
         next === "send-pick" ||
         next === "send-approval";
       if ((batchViews || (current === "send-approval" && readBatchSession())) && !stayInBatch) clearBatchDraft();
+      // Address book opened from the amount screen is not itself a batch view.
+      // Leaving it for Tokens (or any other non-batch view) must drop the selection.
+      if (current === "send-pick" && !stayInBatch) clearBatchDraft();
+      // Tokens-tab Send starts a new pick. Back from the amount screen is the only return that keeps the selection.
+      if (next === "batch-send-pick" && current !== "batch-send") clearBatchDraft();
       noteCombinedCreateNavigation(current, next);
       if (next === "token-send" && current !== "token-send") {
         d.setPendingSendFormError(null);

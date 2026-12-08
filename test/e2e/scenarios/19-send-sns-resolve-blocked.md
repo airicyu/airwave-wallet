@@ -1,6 +1,6 @@
 # Public Send successful `.sns` resolve (blocked)
 
-**Blocked.** `sns.resolve` calls `@solana-name-service/sns-sdk-kit` `resolve` with the **selected cluster** RPC (`readSettings().rpcUrl`). Under the standing e2e settings that is Devnet `http://127.0.0.1:8899`, which has no SNS records. The mock on `:8787` is extension HTTP only (Helius / Jupiter / OpenRouter / blockhash probe) and is not on this path. There is no Debug override for the SNS resolver.
+**Blocked.** `sns.resolve` calls `https://sdk-proxy-v2.sns.id/resolve/<name>.sns` and does not send the selected RPC. The standard e2e pass does not call that public proxy. The mock on `:8787` is extension HTTP only (Helius / Jupiter / OpenRouter / blockhash probe) and is not on this path. There is no Debug override for the SNS resolver.
 
 This file is kept so the success-path checks are not forgotten. Do not switch Cluster or Devnet RPC just to run it during the standard 0.62.0 pass. `16` already covers the local unresolved name.
 

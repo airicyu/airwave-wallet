@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.64.1 — 2026-12-09
+
+### SNS resolve
+
+`sns.resolve` calls `GET https://sdk-proxy-v2.sns.id/resolve/<name>` and reads the proxy envelope. The service worker no longer depends on `@solana-name-service/sns-sdk-kit`. A missing RPC URL still returns `RPC_MISSING` and does not call the proxy. The selected RPC is not sent on the request.
+
+### Batch pick
+
+Opening Send on the Tokens tab starts with nothing selected. A one-transaction batch send clears that selection when the approval succeeds. Leaving the address book for the Tokens tab clears it too. Back from the amount screen still keeps the selection.
+
+---
+
 ## 0.64.0 — 2026-12-08
 
 ### Tokens-tab batch send

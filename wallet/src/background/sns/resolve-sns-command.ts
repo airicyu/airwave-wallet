@@ -1,13 +1,14 @@
 /**
- * Resolves one `.sns` name with the selected cluster RPC.
- * Does not sign, write storage, or accept `.sol`.
+ * Resolves one `.sns` name through SNS SDK Proxy v2.
+ * Does not sign, write storage, or send the selected RPC URL.
  */
-import { resolve } from "@solana-name-service/sns-sdk-kit";
-import type { ExtensionRequest, ExtensionResponse } from "../../shared/protocol";
 import { finishedSnsName } from "../../shared/sns/sns-name";
-import { solanaRpcForUrl } from "../../shared/rpc";
+import type { ExtensionRequest, ExtensionResponse } from "../../shared/protocol";
 import { respond } from "../messaging";
 import { readSettings } from "../storage";
+import { ownerFromSnsProxyBody } from "./sns-proxy";
+
+const PROXY_RESOLVE = "https://sdk-proxy-v2.sns.id/resolve/";
 
 function fail(req: ExtensionRequest, code: string, message: string): ExtensionResponse {
   return respond({
@@ -25,12 +26,15 @@ export async function handleResolveSns(req: ExtensionRequest): Promise<Extension
   const settings = await readSettings();
   if (!settings.rpcUrl) return fail(req, "RPC_MISSING", "RPC is not set");
   try {
-    const owner = await resolve({ rpc: solanaRpcForUrl(settings.rpcUrl), domain });
+    const response = await fetch(PROXY_RESOLVE + encodeURIComponent(domain));
+    if (!response.ok) return fail(req, "SNS_NOT_FOUND", "Name not found");
+    const owner = ownerFromSnsProxyBody(await response.json());
+    if (!owner) return fail(req, "SNS_NOT_FOUND", "Name not found");
     return respond({
       kind: "airwave-ext-res",
       requestId: req.requestId,
       ok: true,
-      result: { address: String(owner) },
+      result: { address: owner },
     });
   } catch {
     return fail(req, "SNS_NOT_FOUND", "Name not found");
